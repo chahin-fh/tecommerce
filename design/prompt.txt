@@ -1,0 +1,1 @@
+build this project with nextjs and make evey button fonctionnal (use fake data) You can hotlink images from the html

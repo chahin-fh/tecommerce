@@ -1,0 +1,800 @@
+<!DOCTYPE html><html lang="fr" dir="ltr"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>KAZAR — Concept Store Tunisie</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="5de377793e24dd6d===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'accent': '#FF6B35',
+        'on-accent': '#111111',
+        'success': '#15803D',
+        'on-success': '#FFFFFF',
+        'success-container': '#DCFCE7',
+        'on-success-container': '#14532D',
+        'light-primary': '#111111',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#1C1B1B',
+        'light-on-primary-container': '#E5E2E1',
+        'light-secondary': '#AB3500',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#FFDBD0',
+        'light-on-secondary-container': '#390C00',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#FAFAFA',
+        'light-on-background': '#1A1C1C',
+        'light-surface': '#FAFAFA',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F3F3F3',
+        'light-surface-container': '#EEEEEE',
+        'light-surface-container-high': '#E8E8E8',
+        'light-surface-container-highest': '#E2E2E2',
+        'light-on-surface': '#1A1C1C',
+        'light-on-surface-variant': '#444748',
+        'light-outline': '#747878',
+        'light-outline-variant': '#E2E2E2',
+        'light-inverse-surface': '#111111',
+        'light-inverse-on-surface': '#FAFAFA',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '64px',
+        'page-margin': '32px',
+      },
+      fontFamily: {
+        'display': ['"Poppins"', 'sans-serif'],
+        'headline': ['"Poppins"', 'sans-serif'],
+        'title': ['"Poppins"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Poppins"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['48px', { lineHeight: '54px', letterSpacing: '-0.02em', fontWeight: '700' }],
+        'display-lg-mobile': ['32px', { lineHeight: '38px', letterSpacing: '-0.02em', fontWeight: '700' }],
+        'headline-lg': ['32px', { lineHeight: '40px', letterSpacing: '-0.015em', fontWeight: '600' }],
+        'headline-md': ['24px', { lineHeight: '32px', letterSpacing: '-0.01em', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '26px', letterSpacing: '-0.005em', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '18px', letterSpacing: '0.01em', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.01em', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.02em', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.04em', fontWeight: '600' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0.02em', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'card-hover': '300ms',
+        'surface-enter': '250ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'card-hover': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'card-hover': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;600;700&amp;family=Inter:wght@400;500;600&amp;family=Poppins:wght@500;600;700&amp;family=Source+Code+Pro:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+    html[dir="rtl"] body { font-family: 'Cairo', 'Inter', sans-serif; }
+  </style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased">
+  <div class="min-h-screen flex flex-col">
+
+    <!-- Announcement Bar -->
+    <div class="bg-light-primary text-light-on-primary py-2 px-gutter-md lg:px-page-margin">
+      <div class="max-w-[1280px] mx-auto flex items-center justify-between gap-gutter-md">
+        <p class="font-label text-label-sm tracking-wide flex items-center gap-gutter-sm">
+          <span class="material-symbols-outlined text-body-md text-accent" aria-hidden="true">local_shipping</span>
+          <span data-i18n="announcement">Livraison gratuite dès 150 TND | Paiement à la livraison</span>
+        </p>
+        <div class="flex items-center gap-gutter-sm">
+          <button type="button" id="lang-fr" onclick="setLang(&#39;fr&#39;)" class="font-label text-label-sm px-2 py-0.5 rounded-sm bg-light-surface-container-lowest text-light-primary">FR</button>
+          <button type="button" id="lang-ar" onclick="setLang(&#39;ar&#39;)" class="font-label text-label-sm px-2 py-0.5 rounded-sm text-light-on-primary/80 hover:text-light-on-primary">AR</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Sticky Header -->
+    <header class="sticky top-0 z-40 bg-light-surface-container-lowest border-b border-light-outline-variant">
+      <div class="max-w-[1280px] mx-auto px-gutter-md lg:px-page-margin h-16 flex items-center justify-between gap-gutter-lg">
+        <!-- Brand & Nav -->
+        <div class="flex items-center gap-gutter-xl">
+          <a href="#" class="font-display text-headline-md tracking-tight text-light-primary flex items-center gap-gutter-xs">
+            <span>KAZAR</span>
+            <span class="w-2 h-2 rounded-full bg-accent"></span>
+          </a>
+
+          <nav class="hidden lg:flex items-center gap-gutter-lg" aria-label="Navigation principale">
+            <div class="relative group">
+              <button type="button" class="inline-flex items-center gap-1 font-label text-label-lg text-light-on-surface hover:text-light-primary py-2">
+                <span>Catégories</span>
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">expand_more</span>
+              </button>
+              <!-- Mega Menu -->
+              <div class="hidden group-hover:grid grid-cols-4 gap-gutter-lg absolute left-0 top-full w-[680px] bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-gutter-lg shadow-lg z-50">
+                <a href="#" class="flex flex-col gap-gutter-xs p-gutter-sm rounded-md hover:bg-light-surface-container-low">
+                  <span class="font-title text-title-md text-light-on-surface">Streetwear</span>
+                  <span class="font-body text-body-sm text-light-on-surface-variant">Hoodies, Tees, Sneakers</span>
+                </a>
+                <a href="#" class="flex flex-col gap-gutter-xs p-gutter-sm rounded-md hover:bg-light-surface-container-low">
+                  <span class="font-title text-title-md text-light-on-surface">Cosmétiques</span>
+                  <span class="font-body text-body-sm text-light-on-surface-variant">Sérums, Soins, Parfums</span>
+                </a>
+                <a href="#" class="flex flex-col gap-gutter-xs p-gutter-sm rounded-md hover:bg-light-surface-container-low">
+                  <span class="font-title text-title-md text-light-on-surface">Électronique</span>
+                  <span class="font-body text-body-sm text-light-on-surface-variant">Audio, Chargeurs, Tech</span>
+                </a>
+                <a href="#" class="flex flex-col gap-gutter-xs p-gutter-sm rounded-md hover:bg-light-surface-container-low">
+                  <span class="font-title text-title-md text-light-on-surface">Déco Maison</span>
+                  <span class="font-body text-body-sm text-light-on-surface-variant">Céramique, Bougies, Objets</span>
+                </a>
+              </div>
+            </div>
+            <a href="#best-sellers" class="font-label text-label-lg text-light-on-surface-variant hover:text-light-on-surface">Meilleures ventes</a>
+            <a href="#new-arrivals" class="font-label text-label-lg text-light-on-surface-variant hover:text-light-on-surface">Nouveautés</a>
+            <a href="#flash-sale" class="font-label text-label-lg text-light-secondary hover:opacity-80">Ventes Flash</a>
+          </nav>
+        </div>
+
+        <!-- Search Bar -->
+        <div class="hidden md:flex flex-1 max-w-md">
+          <label class="relative flex items-center w-full">
+            <span class="material-symbols-outlined absolute left-3 text-title-lg text-light-on-surface-variant pointer-events-none" aria-hidden="true">search</span>
+            <input type="search" placeholder="Rechercher un hoodie, sérum, écouteurs..." class="w-full rounded-full bg-light-surface-container-low border border-light-outline-variant pl-10 pr-gutter-md py-2 font-body text-body-md text-light-on-surface placeholder:text-light-on-surface-variant focus:bg-light-surface-container-lowest focus:border-light-primary focus:ring-1 focus:ring-light-primary focus:outline-none">
+          </label>
+        </div>
+
+        <!-- Global Actions -->
+        <div class="flex items-center gap-gutter-sm">
+          <button type="button" aria-label="Mon compte" class="inline-flex items-center justify-center w-10 h-10 rounded-full text-light-on-surface hover:bg-light-surface-container-low transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">person</span>
+          </button>
+          <button type="button" aria-label="Favoris" class="relative inline-flex items-center justify-center w-10 h-10 rounded-full text-light-on-surface hover:bg-light-surface-container-low transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">favorite</span>
+          </button>
+          <button type="button" onclick="toggleCartDrawer(true)" aria-label="Ouvrir le panier" class="relative inline-flex items-center justify-center gap-gutter-xs px-3 h-10 rounded-full bg-light-surface-container-low text-light-on-surface hover:bg-light-surface-container transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">shopping_bag</span>
+            <span id="header-cart-count" data-component-id="badge-numeric" data-component-type="badge" data-component-variant="numeric" role="status" class="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full bg-accent text-on-accent font-label text-label-sm tabular-nums">
+              <span data-design-text-token="label-sm">2</span>
+            </span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="flex-1 flex flex-col gap-section pb-section">
+
+      <!-- Hero Banner -->
+      <section class="max-w-[1280px] w-full mx-auto px-gutter-md lg:px-page-margin pt-gutter-lg">
+        <div class="relative rounded-xl overflow-hidden bg-light-primary text-light-on-primary grid grid-cols-1 lg:grid-cols-12 items-center min-h-[520px]">
+          <div class="lg:col-span-6 p-gutter-xl lg:p-12 flex flex-col gap-gutter-lg z-10">
+            <span class="inline-flex self-start items-center gap-gutter-xs px-3 py-1 rounded-full bg-accent text-on-accent font-label text-label-sm">
+              <span data-design-text-token="label-sm">Drop Hiver 2026 — Tunisie</span>
+            </span>
+            <h1 class="font-display text-display-lg-mobile lg:text-display-lg text-light-on-primary text-balance">
+              L&#39;essentiel urbain, livré chez vous en 24h.
+            </h1>
+            <p class="font-body text-body-lg text-light-on-primary-container max-w-prose text-pretty">
+              Streetwear heavyweight, soins clean, audio minimaliste et objets de décoration sélectionnés pour le quotidien en Tunisie.
+            </p>
+            <div class="flex flex-wrap items-center gap-gutter-md pt-gutter-xs">
+              <a href="#best-sellers" data-component-id="button-accent" data-component-type="button" data-component-variant="primary" class="inline-flex items-center justify-center gap-gutter-sm bg-accent text-on-accent px-gutter-lg py-3.5 rounded-md font-label text-label-lg transition-opacity duration-state-change hover:opacity-90">
+                <span data-design-text-token="label-lg">Découvrir la sélection</span>
+                <span class="material-symbols-outlined text-title-lg" aria-hidden="true">arrow_forward</span>
+              </a>
+              <a href="#categories" class="inline-flex items-center justify-center gap-gutter-sm bg-light-surface-container-lowest/10 text-light-on-primary border border-light-on-primary/20 px-gutter-lg py-3.5 rounded-md font-label text-label-lg hover:bg-light-surface-container-lowest/20 transition-colors duration-state-change">
+                <span>Explorer les catégories</span>
+              </a>
+            </div>
+          </div>
+          <div class="lg:col-span-6 h-full min-h-[360px] lg:min-h-[520px] relative">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrA7xUP-kkINGDgJnkE6rPd-ywiHtKfZ59jF1v7MmCriDt1foL6LoRsyblp2SRYmdol1Oc7gNBpOXHIsRvT2D2qkks2Qf7e7p7cTS6BXUHOUvj_g1asKHiF1hbPclIEH6ndpQmuufz6fd__RWXTH4nZ8BvofYQMhqJq_TvDd2DX8GoI_uVC84_UcJ1U78IzYwGibZrF3nEI94qvLIhaEWtHRyiklexqJgh5nIP3cLPBY-K3xko5tSNw" alt="Collection KAZAR Streetwear et Audio à Tunis" class="w-full h-full object-cover" data-stitch-original-src="da5b7377acc5a6b3===../../images/hero_editorial.jpg">
+          </div>
+        </div>
+      </section>
+
+      <!-- Trust Badges Strip -->
+      <section class="max-w-[1280px] w-full mx-auto px-gutter-md lg:px-page-margin">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter-md">
+          <div class="bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-gutter-md flex items-center gap-gutter-md">
+            <div class="w-11 h-11 rounded-md bg-light-surface-container-low flex items-center justify-center shrink-0">
+              <span class="material-symbols-outlined text-headline-md text-light-primary" aria-hidden="true">bolt</span>
+            </div>
+            <div>
+              <h2 class="font-title text-title-md text-light-on-surface">Livraison 24–48h</h2>
+              <p class="font-body text-body-sm text-light-on-surface-variant">Partout en Tunisie</p>
+            </div>
+          </div>
+          <div class="bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-gutter-md flex items-center gap-gutter-md">
+            <div class="w-11 h-11 rounded-md bg-light-surface-container-low flex items-center justify-center shrink-0">
+              <span class="material-symbols-outlined text-headline-md text-light-primary" aria-hidden="true">payments</span>
+            </div>
+            <div>
+              <h2 class="font-title text-title-md text-light-on-surface">Paiement à la livraison</h2>
+              <p class="font-body text-body-sm text-light-on-surface-variant">Espèces ou carte à la porte</p>
+            </div>
+          </div>
+          <div class="bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-gutter-md flex items-center gap-gutter-md">
+            <div class="w-11 h-11 rounded-md bg-light-surface-container-low flex items-center justify-center shrink-0">
+              <span class="material-symbols-outlined text-headline-md text-light-primary" aria-hidden="true">verified_user</span>
+            </div>
+            <div>
+              <h2 class="font-title text-title-md text-light-on-surface">Retour sous 7 jours</h2>
+              <p class="font-body text-body-sm text-light-on-surface-variant">Échange simple &amp; gratuit</p>
+            </div>
+          </div>
+          <div class="bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-gutter-md flex items-center gap-gutter-md">
+            <div class="w-11 h-11 rounded-md bg-success-container flex items-center justify-center shrink-0">
+              <span class="material-symbols-outlined text-headline-md text-on-success-container" aria-hidden="true">chat</span>
+            </div>
+            <div>
+              <h2 class="font-title text-title-md text-light-on-surface">Support WhatsApp</h2>
+              <p class="font-body text-body-sm text-light-on-surface-variant">Réponse rapide 7j/7</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Featured Categories Grid -->
+      <section id="categories" class="max-w-[1280px] w-full mx-auto px-gutter-md lg:px-page-margin flex flex-col gap-gutter-lg">
+        <div class="flex items-end justify-between gap-gutter-md">
+          <div>
+            <h2 class="font-headline text-headline-lg text-light-on-surface">Nos univers</h2>
+            <p class="font-body text-body-md text-light-on-surface-variant">Quatre sélections curées pour votre style et votre intérieur.</p>
+          </div>
+          <a href="#" class="font-label text-label-lg text-light-on-surface hover:underline inline-flex items-center gap-1">
+            <span>Tout voir</span>
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">arrow_forward</span>
+          </a>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter-lg items-stretch">
+          <a href="#" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="group bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-gutter-md flex flex-col gap-gutter-md transition-shadow duration-card-hover hover:shadow-md h-full">
+            <div class="aspect-[4/3] rounded-md bg-light-surface-container-low overflow-hidden">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrAAF6L9zpN57M_0nFWBLqGosqo9dgjS8tKeN1Rj4kUa7GRFoqUNMJPJKTnb5BpsdR6tu6Yy-x3ysClu6ccW5jCjUBfy-lbWrzxgIMcHq7kYK2m9IijiqB91s0OoNW9ysJNWK-CKaq_kzDGFfnOn4RO9FpicPcIvLlkzVUEyGbNZboZ6Dp2JJog9tw4zOtX3Scxdx2FZ8I3zpIXZwruJa-7YejjPExIV-3LqLiCfDWd7hGJRdD9V4Lk" alt="Streetwear" class="w-full h-full object-cover transition-transform duration-card-hover group-hover:scale-105" data-stitch-original-src="42152586bb39ec4a===../../images/cat_streetwear.jpg">
+            </div>
+            <div class="flex items-center justify-between">
+              <div>
+                <h3 class="font-title text-title-lg text-light-on-surface" data-design-text-token="title-lg">Streetwear</h3>
+                <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">48 articles</p>
+              </div>
+              <span class="material-symbols-outlined text-title-lg text-light-on-surface" aria-hidden="true">arrow_forward</span>
+            </div>
+          </a>
+
+          <a href="#" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="group bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-gutter-md flex flex-col gap-gutter-md transition-shadow duration-card-hover hover:shadow-md h-full">
+            <div class="aspect-[4/3] rounded-md bg-light-surface-container-low overflow-hidden">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrCIFTHj4is4sClsCbC7ge_j6Ls9MKMebmmwYn-VJ8x_NVI_XzzMgfRbgQ23_syNZQFLBuZ6f82dex-SFzYwHerBpHh5N_x3F4cJ3BbBx5kQ7_yyW3rntZuHbG6kQkmzBPqegApByyJ-MaN2s-CKQiCOEF6EYYb1N_q8ngP8JOXWZgpgqiCCyBORc8mgKh_TK0zsqEi9GUlaaS9mcy9X5JNtTvldmiv3xad4GP_Cb93CetA1Fgx1" alt="Cosmétiques" class="w-full h-full object-cover transition-transform duration-card-hover group-hover:scale-105" data-stitch-original-src="23067c90c652f534===../../images/cat_cosmetics.jpg">
+            </div>
+            <div class="flex items-center justify-between">
+              <div>
+                <h3 class="font-title text-title-lg text-light-on-surface" data-design-text-token="title-lg">Cosmétiques</h3>
+                <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">34 articles</p>
+              </div>
+              <span class="material-symbols-outlined text-title-lg text-light-on-surface" aria-hidden="true">arrow_forward</span>
+            </div>
+          </a>
+
+          <a href="#" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="group bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-gutter-md flex flex-col gap-gutter-md transition-shadow duration-card-hover hover:shadow-md h-full">
+            <div class="aspect-[4/3] rounded-md bg-light-surface-container-low overflow-hidden">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrAQ69uW8prWAOH28UYytRe8MH5w8V5ON8ia3-sG9_9nEkTec-MvaX9UaWXYjstnqOUZ5sp0LTZjf2-NRyMmcO24322zznpFEG1RoQc1d7xJBQDqEei6M--uv80vG5pDtCtmglj0VnvS9l2lUlotYtlrn3hnWxsMn846VFS5jMdhOztgisMYV0mLSHnqh4nO2xJAj2mdF5RcIkEgvbCbS9zva2gff04lAMdvpr1NXAmyfl2Y61Cintlm" alt="Électronique" class="w-full h-full object-cover transition-transform duration-card-hover group-hover:scale-105" data-stitch-original-src="3993185e6ad32904===../../images/cat_electronics.jpg">
+            </div>
+            <div class="flex items-center justify-between">
+              <div>
+                <h3 class="font-title text-title-lg text-light-on-surface" data-design-text-token="title-lg">Électronique</h3>
+                <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">29 articles</p>
+              </div>
+              <span class="material-symbols-outlined text-title-lg text-light-on-surface" aria-hidden="true">arrow_forward</span>
+            </div>
+          </a>
+
+          <a href="#" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="group bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-gutter-md flex flex-col gap-gutter-md transition-shadow duration-card-hover hover:shadow-md h-full">
+            <div class="aspect-[4/3] rounded-md bg-light-surface-container-low overflow-hidden">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrAgZKiqhw-ads4Cg_EPUiRe9tY7DcToNJyeTP_R5i6SW2eNAwBV-dlBXF-dyGytyhk2qo304xu8qwYPinUJN9TIvXo0CoA_aKg0mvjOxRmfUsfao1zm8-lFfwc3N9XaY7PLg1gnmrGW26lfGQ0WDK6X6GEi2CSlF21YhJTvqxX4fo-jwz6iANDE6hBcI8bvmILgqyjzKL35__T76uQpGunF1qDM2uezxBnGxoW1KgzEH5g" alt="Déco Maison" class="w-full h-full object-cover transition-transform duration-card-hover group-hover:scale-105" data-stitch-original-src="f82bae0942135dfe===../../images/cat_decor.jpg">
+            </div>
+            <div class="flex items-center justify-between">
+              <div>
+                <h3 class="font-title text-title-lg text-light-on-surface" data-design-text-token="title-lg">Déco Maison</h3>
+                <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">22 articles</p>
+              </div>
+              <span class="material-symbols-outlined text-title-lg text-light-on-surface" aria-hidden="true">arrow_forward</span>
+            </div>
+          </a>
+        </div>
+      </section>
+
+      <!-- Best Sellers -->
+      <section id="best-sellers" class="max-w-[1280px] w-full mx-auto px-gutter-md lg:px-page-margin flex flex-col gap-gutter-lg">
+        <div class="flex items-end justify-between gap-gutter-md">
+          <div>
+            <h2 class="font-headline text-headline-lg text-light-on-surface">Meilleures ventes</h2>
+            <p class="font-body text-body-md text-light-on-surface-variant">Les pièces les plus commandées cette semaine en Tunisie.</p>
+          </div>
+          <div class="flex items-center gap-gutter-sm">
+            <button type="button" aria-label="Précédent" class="w-10 h-10 rounded-full border border-light-outline-variant bg-light-surface-container-lowest flex items-center justify-center hover:bg-light-surface-container-low">
+              <span class="material-symbols-outlined text-title-lg" aria-hidden="true">chevron_left</span>
+            </button>
+            <button type="button" aria-label="Suivant" class="w-10 h-10 rounded-full border border-light-outline-variant bg-light-surface-container-lowest flex items-center justify-center hover:bg-light-surface-container-low">
+              <span class="material-symbols-outlined text-title-lg" aria-hidden="true">chevron_right</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter-lg items-stretch">
+          <!-- Product 1 -->
+          <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="group bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-gutter-md flex flex-col gap-gutter-md transition-shadow duration-card-hover hover:shadow-md h-full">
+            <div class="relative aspect-square rounded-md bg-light-surface-container-low overflow-hidden">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrBNB8kXpJUQwf8kf2f3vEQJQzjxhp3CNWtuOJRa4cm_aY9aX0URCn8AthgtEWas8iKyz3gdmNYPWdFLT11ZUEmo6-Uz6DIMJUPKV84YsoJ-juoVQenmfxoyfaxK_vUTJwE68pSqbIpWeYOS5IydN4EJJbEFezoJZFzxpqp7qUzH5bt89Ui7d7I1bg6rXhTqjeWEWymj5NMWGMQ9YK7u0H86NFqQoo192g2-Tg9zfizfDFhpUxg" alt="Hoodie Heavyweight Boxy" class="w-full h-full object-cover transition-transform duration-card-hover group-hover:scale-105" data-stitch-original-src="a96d3b7a6c61e426===../../images/prod_hoodie.jpg">
+              <span data-component-id="badge-discount" data-component-type="badge" data-component-variant="status" role="status" class="absolute top-3 left-3 inline-flex items-center px-2.5 py-1 rounded-full bg-accent text-on-accent font-label text-label-sm">
+                <span data-design-text-token="label-sm">-20%</span>
+              </span>
+              <button type="button" aria-label="Ajouter aux favoris" class="absolute top-3 right-3 w-9 h-9 rounded-full bg-light-surface-container-lowest/90 text-light-on-surface flex items-center justify-center hover:bg-light-surface-container-lowest">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">favorite</span>
+              </button>
+            </div>
+            <div class="flex flex-col gap-gutter-xs">
+              <span class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Streetwear</span>
+              <h3 class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">Hoodie Heavyweight 480g</h3>
+            </div>
+            <div class="flex items-baseline gap-gutter-sm">
+              <span class="font-title text-title-md text-light-on-surface tabular-nums" data-design-text-token="title-md">149,00 TND</span>
+              <span class="font-body text-body-sm text-light-on-surface-variant line-through tabular-nums" data-design-text-token="body-sm">189,00 TND</span>
+            </div>
+            <footer class="mt-auto">
+              <button type="button" onclick="addToCart(&#39;Hoodie Heavyweight 480g&#39;, 149, this)" class="w-full inline-flex items-center justify-center gap-gutter-sm bg-light-primary text-light-on-primary px-gutter-md py-2.5 rounded-md font-label text-label-lg transition-colors duration-state-change hover:bg-light-primary-container active:scale-[0.98]">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">shopping_bag</span>
+                <span data-design-text-token="label-lg">Ajouter au panier</span>
+              </button>
+            </footer>
+          </article>
+
+          <!-- Product 2 -->
+          <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="group bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-gutter-md flex flex-col gap-gutter-md transition-shadow duration-card-hover hover:shadow-md h-full">
+            <div class="relative aspect-square rounded-md bg-light-surface-container-low overflow-hidden">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrAEwzFnlR84RwajlUU1UZu6nRzwfJyekRTlr0Yv9r-YJo0v-LZPbznGp3n5lZi-QN9VoUXH9zWe6zW3wejQADsXVdEqOh4zj0UriT1E73m4LUeuGRGD9zFQYxF1V4PCBl7aSC9fvmPSTs6QnqUVxyCtj5vvI1dE8csjId4AEhk29TgyWc_JvRekBnnT03fAkxTmeG56KYIj4bfUWyxUA0O5BLMeYJNaDyTb3_TG-yGp8eF_xAh2lPR6Aw" alt="Casque Studio ANC Pro" class="w-full h-full object-cover transition-transform duration-card-hover group-hover:scale-105" data-stitch-original-src="22dac6e894e2b1be===../../images/prod_headphones.jpg">
+              <span data-component-id="badge-new" data-component-type="badge" data-component-variant="status" role="status" class="absolute top-3 left-3 inline-flex items-center px-2.5 py-1 rounded-full bg-light-surface-container-lowest/95 text-light-on-surface border border-light-outline-variant font-label text-label-sm">
+                <span data-design-text-token="label-sm">Nouveau</span>
+              </span>
+              <button type="button" aria-label="Ajouter aux favoris" class="absolute top-3 right-3 w-9 h-9 rounded-full bg-light-surface-container-lowest/90 text-light-on-surface flex items-center justify-center hover:bg-light-surface-container-lowest">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">favorite</span>
+              </button>
+            </div>
+            <div class="flex flex-col gap-gutter-xs">
+              <span class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Électronique</span>
+              <h3 class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">Casque Studio ANC Pro</h3>
+            </div>
+            <div class="flex items-baseline gap-gutter-sm">
+              <span class="font-title text-title-md text-light-on-surface tabular-nums" data-design-text-token="title-md">329,00 TND</span>
+            </div>
+            <footer class="mt-auto">
+              <button type="button" onclick="addToCart(&#39;Casque Studio ANC Pro&#39;, 329, this)" class="w-full inline-flex items-center justify-center gap-gutter-sm bg-light-primary text-light-on-primary px-gutter-md py-2.5 rounded-md font-label text-label-lg transition-colors duration-state-change hover:bg-light-primary-container active:scale-[0.98]">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">shopping_bag</span>
+                <span data-design-text-token="label-lg">Ajouter au panier</span>
+              </button>
+            </footer>
+          </article>
+
+          <!-- Product 3 -->
+          <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="group bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-gutter-md flex flex-col gap-gutter-md transition-shadow duration-card-hover hover:shadow-md h-full">
+            <div class="relative aspect-square rounded-md bg-light-surface-container-low overflow-hidden">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrChiCC7K-mWx-3hqfFbnah3PwMWsigsa8mqFRKsgLKo2-oiDSCu9waSV0DKR32CVvPlGav3-J-lrw0z1fzTvBqCqbIV4Kvdc1cOzd77VJDUq7lFgHtNEiBLD50DMIpumVvCKWHC3wzssyiLPjtIzxcFof4BkNkY3k1INYk1yZXko7DR2JKDKECvlIPWqhZB6kVbFVrCvEMAUbF9pae-dchJUFuvK15LJRc9l5gUS2VtFBB2HA" alt="Sérum Éclat Vitamine C" class="w-full h-full object-cover transition-transform duration-card-hover group-hover:scale-105" data-stitch-original-src="5eb88a346a278d90===../../images/prod_serum.jpg">
+              <span data-component-id="badge-warning" data-component-type="badge" data-component-variant="warning" role="status" class="absolute top-3 left-3 inline-flex items-center px-2.5 py-1 rounded-full bg-light-secondary-container text-light-on-secondary-container font-label text-label-sm">
+                <span data-design-text-token="label-sm">Stock faible</span>
+              </span>
+              <button type="button" aria-label="Ajouter aux favoris" class="absolute top-3 right-3 w-9 h-9 rounded-full bg-light-surface-container-lowest/90 text-light-on-surface flex items-center justify-center hover:bg-light-surface-container-lowest">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">favorite</span>
+              </button>
+            </div>
+            <div class="flex flex-col gap-gutter-xs">
+              <span class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Cosmétiques</span>
+              <h3 class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">Sérum Éclat Vitamine C 15%</h3>
+            </div>
+            <div class="flex items-baseline gap-gutter-sm">
+              <span class="font-title text-title-md text-light-on-surface tabular-nums" data-design-text-token="title-md">79,00 TND</span>
+              <span class="font-body text-body-sm text-light-on-surface-variant line-through tabular-nums" data-design-text-token="body-sm">95,00 TND</span>
+            </div>
+            <footer class="mt-auto">
+              <button type="button" onclick="addToCart(&#39;Sérum Éclat Vitamine C 15%&#39;, 79, this)" class="w-full inline-flex items-center justify-center gap-gutter-sm bg-light-primary text-light-on-primary px-gutter-md py-2.5 rounded-md font-label text-label-lg transition-colors duration-state-change hover:bg-light-primary-container active:scale-[0.98]">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">shopping_bag</span>
+                <span data-design-text-token="label-lg">Ajouter au panier</span>
+              </button>
+            </footer>
+          </article>
+
+          <!-- Product 4 -->
+          <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="group bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-gutter-md flex flex-col gap-gutter-md transition-shadow duration-card-hover hover:shadow-md h-full">
+            <div class="relative aspect-square rounded-md bg-light-surface-container-low overflow-hidden">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrA4SQF1FHGZq5UdO2-DJiMNK6JvCKQo2Ty6KqvsuANZV3bzDaCmnGXghWO3IuLdnQtfuxSIvqxm1YNOiZCQS1LNHgz7feVtC91Zvtb5N1oHw3E7UB02zjIPtTGx3ztV34jGHqv3UXZQTFNUXcaTfe8Q8K39bhZzXk9mUx3JIfpWnnevgt9n4wA05_MQzoS2wHmjD67fUQX43KmvskLwrtTzTSVkh02RmJwLcH19VCUJ0Lc" alt="Vase Sculptural Nabeul" class="w-full h-full object-cover transition-transform duration-card-hover group-hover:scale-105" data-stitch-original-src="8a86a41fbef889b7===../../images/prod_vase.jpg">
+              <button type="button" aria-label="Ajouter aux favoris" class="absolute top-3 right-3 w-9 h-9 rounded-full bg-light-surface-container-lowest/90 text-light-on-surface flex items-center justify-center hover:bg-light-surface-container-lowest">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">favorite</span>
+              </button>
+            </div>
+            <div class="flex flex-col gap-gutter-xs">
+              <span class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Déco Maison</span>
+              <h3 class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">Vase Céramique Mat Sable</h3>
+            </div>
+            <div class="flex items-baseline gap-gutter-sm">
+              <span class="font-title text-title-md text-light-on-surface tabular-nums" data-design-text-token="title-md">115,00 TND</span>
+            </div>
+            <footer class="mt-auto">
+              <button type="button" onclick="addToCart(&#39;Vase Céramique Mat Sable&#39;, 115, this)" class="w-full inline-flex items-center justify-center gap-gutter-sm bg-light-primary text-light-on-primary px-gutter-md py-2.5 rounded-md font-label text-label-lg transition-colors duration-state-change hover:bg-light-primary-container active:scale-[0.98]">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">shopping_bag</span>
+                <span data-design-text-token="label-lg">Ajouter au panier</span>
+              </button>
+            </footer>
+          </article>
+        </div>
+      </section>
+
+      <!-- Flash Sale Promo Banner -->
+      <section id="flash-sale" class="max-w-[1280px] w-full mx-auto px-gutter-md lg:px-page-margin">
+        <div class="rounded-xl overflow-hidden bg-light-primary text-light-on-primary grid grid-cols-1 lg:grid-cols-12 items-center">
+          <div class="lg:col-span-6 p-gutter-xl lg:p-12 flex flex-col gap-gutter-md">
+            <span class="inline-flex self-start items-center gap-1.5 px-3 py-1 rounded-full bg-accent text-on-accent font-label text-label-sm">
+              <span class="material-symbols-outlined text-body-sm" aria-hidden="true">timer</span>
+              <span>Vente Flash — Jusqu&#39;à -30%</span>
+            </span>
+            <h2 class="font-headline text-headline-lg text-light-on-primary text-balance">
+              Pack Audio &amp; Lifestyle Édition Limitée
+            </h2>
+            <p class="font-body text-body-md text-light-on-primary-container max-w-prose">
+              Profitez de remises immédiates avant la fin du compteur. Expédition le jour même pour toute commande passée avant 15h.
+            </p>
+            <div class="flex items-center gap-gutter-md py-gutter-xs" aria-label="Compte à rebours">
+              <div class="bg-light-primary-container border border-light-on-primary/15 rounded-md px-4 py-2 text-center">
+                <div id="cd-hours" class="font-headline text-headline-md tabular-nums">04</div>
+                <div class="font-label text-label-sm text-light-on-primary-container">Heures</div>
+              </div>
+              <div class="bg-light-primary-container border border-light-on-primary/15 rounded-md px-4 py-2 text-center">
+                <div id="cd-mins" class="font-headline text-headline-md tabular-nums">38</div>
+                <div class="font-label text-label-sm text-light-on-primary-container">Min</div>
+              </div>
+              <div class="bg-light-primary-container border border-light-on-primary/15 rounded-md px-4 py-2 text-center">
+                <div id="cd-secs" class="font-headline text-headline-md tabular-nums">12</div>
+                <div class="font-label text-label-sm text-light-on-primary-container">Sec</div>
+              </div>
+            </div>
+            <div>
+              <a href="#" class="inline-flex items-center gap-gutter-sm bg-accent text-on-accent px-gutter-lg py-3 rounded-md font-label text-label-lg hover:opacity-90 transition-opacity duration-state-change">
+                <span>Voir les offres flash</span>
+                <span class="material-symbols-outlined text-title-lg" aria-hidden="true">arrow_forward</span>
+              </a>
+            </div>
+          </div>
+          <div class="lg:col-span-6 h-full min-h-[280px] lg:min-h-[380px]">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrBTm_tb7Wzt1n3VHGD0QCMrrAgn9N_26PjNtyS4suNTLb15iV1TLqi-2bV3zArU1D9OMvT2hL_4SE6wfkH0pg37JRQmRo3aiLtrjFoAuLViI71-i8LFRw3vmd2-XGLDxyFDqNZ4dKS1sz7Mm9JLw-Qt9eOWrkNML8dHtPjEETUW600xI7BpePgo0itGsnuOdalG1Qhqw8R0XXqDZXfQBskrp-BNkt8wUXiuuaWDR0qvLR0gveo" alt="Vente Flash KAZAR" class="w-full h-full object-cover" data-stitch-original-src="cbbdf74af868b3dd===../../images/promo_flash.jpg">
+          </div>
+        </div>
+      </section>
+
+      <!-- New Arrivals -->
+      <section id="new-arrivals" class="max-w-[1280px] w-full mx-auto px-gutter-md lg:px-page-margin flex flex-col gap-gutter-lg">
+        <div class="flex items-end justify-between gap-gutter-md">
+          <div>
+            <h2 class="font-headline text-headline-lg text-light-on-surface">Nouveautés</h2>
+            <p class="font-body text-body-md text-light-on-surface-variant">Fraîchement arrivés dans notre entrepôt de Tunis.</p>
+          </div>
+          <a href="#" class="font-label text-label-lg text-light-on-surface hover:underline inline-flex items-center gap-1">
+            <span>Tout voir</span>
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">arrow_forward</span>
+          </a>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter-lg items-stretch">
+          <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="group bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-gutter-md flex flex-col gap-gutter-md transition-shadow duration-card-hover hover:shadow-md h-full">
+            <div class="relative aspect-square rounded-md bg-light-surface-container-low overflow-hidden">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrBk2mCzWh2ZAaWVPwk0bzOt7_7WDc-BvCZlZYXptIEBpYdn0AxgcS7uyrhr_gyDZmaRg7DZhNi3e5Iw8pi2VhyhWKomvRaY5WffP3-mWgyRBkfC-8FWT-DOWuAzIqPw2nKRhugp_FSTpG3JpaXO8eiLB6TI2drjLBknUyp5YDi9EXHV9ScwLCBs0VBPMbwZud48CbuLGT0OMmzF6OWt-90k7zGQFZ15M1K6sCowpqRCP2XaIisLKQ" alt="Sneakers Cuir Minimal" class="w-full h-full object-cover transition-transform duration-card-hover group-hover:scale-105" data-stitch-original-src="93e8da45c580ccae===../../images/prod_sneakers.jpg">
+              <span data-component-id="badge-new" data-component-type="badge" data-component-variant="status" role="status" class="absolute top-3 left-3 inline-flex items-center px-2.5 py-1 rounded-full bg-light-surface-container-lowest/95 text-light-on-surface border border-light-outline-variant font-label text-label-sm">
+                <span data-design-text-token="label-sm">Nouveau</span>
+              </span>
+            </div>
+            <div class="flex flex-col gap-gutter-xs">
+              <span class="font-body text-body-sm text-light-on-surface-variant">Streetwear</span>
+              <h3 class="font-title text-title-md text-light-on-surface">Sneakers Cuir Minimal</h3>
+            </div>
+            <div class="flex items-baseline gap-gutter-sm">
+              <span class="font-title text-title-md text-light-on-surface tabular-nums">249,00 TND</span>
+            </div>
+            <footer class="mt-auto">
+              <button type="button" onclick="addToCart(&#39;Sneakers Cuir Minimal&#39;, 249, this)" class="w-full inline-flex items-center justify-center gap-gutter-sm bg-light-primary text-light-on-primary px-gutter-md py-2.5 rounded-md font-label text-label-lg transition-colors duration-state-change hover:bg-light-primary-container active:scale-[0.98]">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">shopping_bag</span>
+                <span>Ajouter au panier</span>
+              </button>
+            </footer>
+          </article>
+
+          <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="group bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-gutter-md flex flex-col gap-gutter-md transition-shadow duration-card-hover hover:shadow-md h-full">
+            <div class="relative aspect-square rounded-md bg-light-surface-container-low overflow-hidden">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrDpvQSBPvLBtknbe0btdc7bvjEL4CryaxwNzEr32tPF_YfFMmZaHxaOUgBYTNQmDD28XesdvC1KTTYvkv5aHI_bWPg7kflditiUP5jrQKycD5pAVciYnghkj0bgxvDkk16oXjyliJq4lB3-NmEIIlvxiP1ucIDipL-C19VrZgM3RN7p3RVm5tCPZUdcOrhYj0iMViJ1zlWf1yzhgNj2R76goXfpnIX8J5JXAkc0eadPmDeyqVA" alt="Enceinte Nomade Pulse" class="w-full h-full object-cover transition-transform duration-card-hover group-hover:scale-105" data-stitch-original-src="78e372fca6f19f26===../../images/prod_speaker.jpg">
+              <span data-component-id="badge-new" data-component-type="badge" data-component-variant="status" role="status" class="absolute top-3 left-3 inline-flex items-center px-2.5 py-1 rounded-full bg-light-surface-container-lowest/95 text-light-on-surface border border-light-outline-variant font-label text-label-sm">
+                <span data-design-text-token="label-sm">Nouveau</span>
+              </span>
+            </div>
+            <div class="flex flex-col gap-gutter-xs">
+              <span class="font-body text-body-sm text-light-on-surface-variant">Électronique</span>
+              <h3 class="font-title text-title-md text-light-on-surface">Enceinte Nomade Pulse</h3>
+            </div>
+            <div class="flex items-baseline gap-gutter-sm">
+              <span class="font-title text-title-md text-light-on-surface tabular-nums">179,00 TND</span>
+            </div>
+            <footer class="mt-auto">
+              <button type="button" onclick="addToCart(&#39;Enceinte Nomade Pulse&#39;, 179, this)" class="w-full inline-flex items-center justify-center gap-gutter-sm bg-light-primary text-light-on-primary px-gutter-md py-2.5 rounded-md font-label text-label-lg transition-colors duration-state-change hover:bg-light-primary-container active:scale-[0.98]">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">shopping_bag</span>
+                <span>Ajouter au panier</span>
+              </button>
+            </footer>
+          </article>
+
+          <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="group bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-gutter-md flex flex-col gap-gutter-md transition-shadow duration-card-hover hover:shadow-md h-full">
+            <div class="relative aspect-square rounded-md bg-light-surface-container-low overflow-hidden">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrCIFTHj4is4sClsCbC7ge_j6Ls9MKMebmmwYn-VJ8x_NVI_XzzMgfRbgQ23_syNZQFLBuZ6f82dex-SFzYwHerBpHh5N_x3F4cJ3BbBx5kQ7_yyW3rntZuHbG6kQkmzBPqegApByyJ-MaN2s-CKQiCOEF6EYYb1N_q8ngP8JOXWZgpgqiCCyBORc8mgKh_TK0zsqEi9GUlaaS9mcy9X5JNtTvldmiv3xad4GP_Cb93CetA1Fgx1" alt="Routine Hydratation Pure" class="w-full h-full object-cover transition-transform duration-card-hover group-hover:scale-105" data-stitch-original-src="23067c90c652f534===../../images/cat_cosmetics.jpg">
+            </div>
+            <div class="flex flex-col gap-gutter-xs">
+              <span class="font-body text-body-sm text-light-on-surface-variant">Cosmétiques</span>
+              <h3 class="font-title text-title-md text-light-on-surface">Routine Hydratation Pure</h3>
+            </div>
+            <div class="flex items-baseline gap-gutter-sm">
+              <span class="font-title text-title-md text-light-on-surface tabular-nums">135,00 TND</span>
+            </div>
+            <footer class="mt-auto">
+              <button type="button" onclick="addToCart(&#39;Routine Hydratation Pure&#39;, 135, this)" class="w-full inline-flex items-center justify-center gap-gutter-sm bg-light-primary text-light-on-primary px-gutter-md py-2.5 rounded-md font-label text-label-lg transition-colors duration-state-change hover:bg-light-primary-container active:scale-[0.98]">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">shopping_bag</span>
+                <span>Ajouter au panier</span>
+              </button>
+            </footer>
+          </article>
+
+          <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="group bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-gutter-md flex flex-col gap-gutter-md transition-shadow duration-card-hover hover:shadow-md h-full">
+            <div class="relative aspect-square rounded-md bg-light-surface-container-low overflow-hidden">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrAgZKiqhw-ads4Cg_EPUiRe9tY7DcToNJyeTP_R5i6SW2eNAwBV-dlBXF-dyGytyhk2qo304xu8qwYPinUJN9TIvXo0CoA_aKg0mvjOxRmfUsfao1zm8-lFfwc3N9XaY7PLg1gnmrGW26lfGQ0WDK6X6GEi2CSlF21YhJTvqxX4fo-jwz6iANDE6hBcI8bvmILgqyjzKL35__T76uQpGunF1qDM2uezxBnGxoW1KgzEH5g" alt="Duo Bougie &amp; Vase Ambre" class="w-full h-full object-cover transition-transform duration-card-hover group-hover:scale-105" data-stitch-original-src="f82bae0942135dfe===../../images/cat_decor.jpg">
+            </div>
+            <div class="flex flex-col gap-gutter-xs">
+              <span class="font-body text-body-sm text-light-on-surface-variant">Déco Maison</span>
+              <h3 class="font-title text-title-md text-light-on-surface">Duo Bougie &amp; Vase Ambre</h3>
+            </div>
+            <div class="flex items-baseline gap-gutter-sm">
+              <span class="font-title text-title-md text-light-on-surface tabular-nums">159,00 TND</span>
+            </div>
+            <footer class="mt-auto">
+              <button type="button" onclick="addToCart(&#39;Duo Bougie &amp; Vase Ambre&#39;, 159, this)" class="w-full inline-flex items-center justify-center gap-gutter-sm bg-light-primary text-light-on-primary px-gutter-md py-2.5 rounded-md font-label text-label-lg transition-colors duration-state-change hover:bg-light-primary-container active:scale-[0.98]">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">shopping_bag</span>
+                <span>Ajouter au panier</span>
+              </button>
+            </footer>
+          </article>
+        </div>
+      </section>
+
+      <!-- Customer Reviews -->
+      <section class="max-w-[1280px] w-full mx-auto px-gutter-md lg:px-page-margin flex flex-col gap-gutter-lg">
+        <div class="flex flex-col gap-gutter-xs">
+          <h2 class="font-headline text-headline-lg text-light-on-surface">Ils nous font confiance</h2>
+          <p class="font-body text-body-md text-light-on-surface-variant">4,9/5 sur plus de 1 200 commandes vérifiées à travers les 24 gouvernorats.</p>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-gutter-lg items-stretch">
+          <article class="bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-gutter-lg flex flex-col gap-gutter-md h-full">
+            <div class="flex items-center gap-1 text-accent">
+              <span class="material-symbols-outlined text-title-md" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">star</span>
+              <span class="material-symbols-outlined text-title-md" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">star</span>
+              <span class="material-symbols-outlined text-title-md" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">star</span>
+              <span class="material-symbols-outlined text-title-md" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">star</span>
+              <span class="material-symbols-outlined text-title-md" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">star</span>
+            </div>
+            <p class="font-body text-body-md text-light-on-surface text-pretty">&#34;Commandé mardi matin à La Marsa, reçu mercredi midi avec paiement à la livraison. La coupe du hoodie est incroyable.&#34;</p>
+            <div class="mt-auto flex items-center justify-between pt-gutter-sm border-t border-light-outline-variant">
+              <span class="font-title text-title-md text-light-on-surface">Youssef M.</span>
+              <span class="font-body text-body-sm text-success">Achat vérifié • Tunis</span>
+            </div>
+          </article>
+          <article class="bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-gutter-lg flex flex-col gap-gutter-md h-full">
+            <div class="flex items-center gap-1 text-accent">
+              <span class="material-symbols-outlined text-title-md" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">star</span>
+              <span class="material-symbols-outlined text-title-md" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">star</span>
+              <span class="material-symbols-outlined text-title-md" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">star</span>
+              <span class="material-symbols-outlined text-title-md" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">star</span>
+              <span class="material-symbols-outlined text-title-md" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">star</span>
+            </div>
+            <p class="font-body text-body-md text-light-on-surface text-pretty">&#34;Emballage ultra soigné pour les sérums, produits authentiques et service client très réactif sur WhatsApp.&#34;</p>
+            <div class="mt-auto flex items-center justify-between pt-gutter-sm border-t border-light-outline-variant">
+              <span class="font-title text-title-md text-light-on-surface">Sarra K.</span>
+              <span class="font-body text-body-sm text-success">Achat vérifié • Sousse</span>
+            </div>
+          </article>
+          <article class="bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-gutter-lg flex flex-col gap-gutter-md h-full">
+            <div class="flex items-center gap-1 text-accent">
+              <span class="material-symbols-outlined text-title-md" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">star</span>
+              <span class="material-symbols-outlined text-title-md" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">star</span>
+              <span class="material-symbols-outlined text-title-md" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">star</span>
+              <span class="material-symbols-outlined text-title-md" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">star</span>
+              <span class="material-symbols-outlined text-title-md" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">star</span>
+            </div>
+            <p class="font-body text-body-md text-light-on-surface text-pretty">&#34;Le casque ANC et le vase en céramique sont arrivés intacts à Sfax en 48h. Paiement Konnect super fluide.&#34;</p>
+            <div class="mt-auto flex items-center justify-between pt-gutter-sm border-t border-light-outline-variant">
+              <span class="font-title text-title-md text-light-on-surface">Mehdi B.</span>
+              <span class="font-body text-body-sm text-success">Achat vérifié • Sfax</span>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- Newsletter & Instagram -->
+      <section class="max-w-[1280px] w-full mx-auto px-gutter-md lg:px-page-margin grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-center">
+        <div class="lg:col-span-6 bg-light-surface-container-low rounded-xl p-gutter-xl flex flex-col gap-gutter-md">
+          <h2 class="font-headline text-headline-md text-light-on-surface">-10% sur votre première commande</h2>
+          <p class="font-body text-body-md text-light-on-surface-variant">Recevez nos drops streetwear, réassorts beauté et ventes privées avant tout le monde.</p>
+          <form onsubmit="event.preventDefault(); this.querySelector(&#39;button&#39;).textContent=&#39;Inscrit !&#39;;" class="flex flex-col sm:flex-row gap-gutter-sm">
+            <input type="email" required placeholder="votre@email.tn" class="flex-1 rounded-md bg-light-surface-container-lowest border border-light-outline-variant px-gutter-md py-3 font-body text-body-md text-light-on-surface focus:border-light-primary focus:ring-1 focus:ring-light-primary focus:outline-none">
+            <button type="submit" class="bg-light-primary text-light-on-primary px-gutter-lg py-3 rounded-md font-label text-label-lg hover:bg-light-primary-container">S&#39;inscrire</button>
+          </form>
+        </div>
+        <div class="lg:col-span-6 flex flex-col gap-gutter-md">
+          <div class="flex items-center justify-between">
+            <span class="font-title text-title-md text-light-on-surface">@kazar.tunisie</span>
+            <a href="#" class="font-label text-label-md text-light-on-surface-variant hover:text-light-on-surface">Suivre sur Instagram</a>
+          </div>
+          <div class="grid grid-cols-4 gap-gutter-sm">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrAAF6L9zpN57M_0nFWBLqGosqo9dgjS8tKeN1Rj4kUa7GRFoqUNMJPJKTnb5BpsdR6tu6Yy-x3ysClu6ccW5jCjUBfy-lbWrzxgIMcHq7kYK2m9IijiqB91s0OoNW9ysJNWK-CKaq_kzDGFfnOn4RO9FpicPcIvLlkzVUEyGbNZboZ6Dp2JJog9tw4zOtX3Scxdx2FZ8I3zpIXZwruJa-7YejjPExIV-3LqLiCfDWd7hGJRdD9V4Lk" alt="KAZAR Instagram 1" class="aspect-square w-full object-cover rounded-md" data-stitch-original-src="42152586bb39ec4a===../../images/cat_streetwear.jpg">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrCIFTHj4is4sClsCbC7ge_j6Ls9MKMebmmwYn-VJ8x_NVI_XzzMgfRbgQ23_syNZQFLBuZ6f82dex-SFzYwHerBpHh5N_x3F4cJ3BbBx5kQ7_yyW3rntZuHbG6kQkmzBPqegApByyJ-MaN2s-CKQiCOEF6EYYb1N_q8ngP8JOXWZgpgqiCCyBORc8mgKh_TK0zsqEi9GUlaaS9mcy9X5JNtTvldmiv3xad4GP_Cb93CetA1Fgx1" alt="KAZAR Instagram 2" class="aspect-square w-full object-cover rounded-md" data-stitch-original-src="23067c90c652f534===../../images/cat_cosmetics.jpg">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrAQ69uW8prWAOH28UYytRe8MH5w8V5ON8ia3-sG9_9nEkTec-MvaX9UaWXYjstnqOUZ5sp0LTZjf2-NRyMmcO24322zznpFEG1RoQc1d7xJBQDqEei6M--uv80vG5pDtCtmglj0VnvS9l2lUlotYtlrn3hnWxsMn846VFS5jMdhOztgisMYV0mLSHnqh4nO2xJAj2mdF5RcIkEgvbCbS9zva2gff04lAMdvpr1NXAmyfl2Y61Cintlm" alt="KAZAR Instagram 3" class="aspect-square w-full object-cover rounded-md" data-stitch-original-src="3993185e6ad32904===../../images/cat_electronics.jpg">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrAgZKiqhw-ads4Cg_EPUiRe9tY7DcToNJyeTP_R5i6SW2eNAwBV-dlBXF-dyGytyhk2qo304xu8qwYPinUJN9TIvXo0CoA_aKg0mvjOxRmfUsfao1zm8-lFfwc3N9XaY7PLg1gnmrGW26lfGQ0WDK6X6GEi2CSlF21YhJTvqxX4fo-jwz6iANDE6hBcI8bvmILgqyjzKL35__T76uQpGunF1qDM2uezxBnGxoW1KgzEH5g" alt="KAZAR Instagram 4" class="aspect-square w-full object-cover rounded-md" data-stitch-original-src="f82bae0942135dfe===../../images/cat_decor.jpg">
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Rich Footer -->
+    <footer class="bg-light-primary text-light-on-primary pt-12 pb-8 px-gutter-md lg:px-page-margin">
+      <div class="max-w-[1280px] mx-auto grid grid-cols-1 md:grid-cols-4 gap-gutter-xl pb-10 border-b border-light-on-primary/15">
+        <div class="flex flex-col gap-gutter-md">
+          <div class="font-display text-headline-md flex items-center gap-gutter-xs">
+            <span>KAZAR</span>
+            <span class="w-2 h-2 rounded-full bg-accent"></span>
+          </div>
+          <p class="font-body text-body-sm text-light-on-primary-container">Concept store tunisien. Streetwear, cosmétiques, tech et déco livrés partout en Tunisie.</p>
+        </div>
+        <div class="flex flex-col gap-gutter-sm">
+          <h3 class="font-title text-title-md text-light-on-primary">Boutique</h3>
+          <a href="#" class="font-body text-body-sm text-light-on-primary-container hover:text-light-on-primary">Streetwear</a>
+          <a href="#" class="font-body text-body-sm text-light-on-primary-container hover:text-light-on-primary">Cosmétiques</a>
+          <a href="#" class="font-body text-body-sm text-light-on-primary-container hover:text-light-on-primary">Électronique</a>
+          <a href="#" class="font-body text-body-sm text-light-on-primary-container hover:text-light-on-primary">Déco Maison</a>
+        </div>
+        <div class="flex flex-col gap-gutter-sm">
+          <h3 class="font-title text-title-md text-light-on-primary">Aide &amp; Suivi</h3>
+          <a href="#" class="font-body text-body-sm text-light-on-primary-container hover:text-light-on-primary">Suivre ma commande</a>
+          <a href="#" class="font-body text-body-sm text-light-on-primary-container hover:text-light-on-primary">Livraison 24–48h</a>
+          <a href="#" class="font-body text-body-sm text-light-on-primary-container hover:text-light-on-primary">Retours sous 7 jours</a>
+          <a href="#" class="font-body text-body-sm text-light-on-primary-container hover:text-light-on-primary">Support WhatsApp (+216)</a>
+        </div>
+        <div class="flex flex-col gap-gutter-sm">
+          <h3 class="font-title text-title-md text-light-on-primary">Paiements acceptés</h3>
+          <div class="flex flex-wrap gap-gutter-xs">
+            <span class="px-2.5 py-1 rounded-sm bg-light-primary-container font-label text-label-sm">Paiement à la livraison</span>
+            <span class="px-2.5 py-1 rounded-sm bg-light-primary-container font-label text-label-sm">Konnect</span>
+            <span class="px-2.5 py-1 rounded-sm bg-light-primary-container font-label text-label-sm">Flouci</span>
+            <span class="px-2.5 py-1 rounded-sm bg-light-primary-container font-label text-label-sm">Visa / Mastercard</span>
+          </div>
+        </div>
+      </div>
+      <div class="max-w-[1280px] mx-auto pt-6 flex flex-col sm:flex-row items-center justify-between gap-gutter-md font-body text-body-sm text-light-on-primary-container">
+        <span>© 2026 KAZAR Tunisie. Tous droits réservés.</span>
+        <span>Les Berges du Lac 2, Tunis</span>
+      </div>
+    </footer>
+
+  </div>
+
+  <!-- Slide-in Cart Drawer -->
+  <div id="cart-drawer" hidden class="fixed inset-0 z-50 flex justify-end bg-light-primary/40">
+    <div class="w-full max-w-md bg-light-surface-container-lowest h-full flex flex-col shadow-xl">
+      <div class="p-gutter-lg border-b border-light-outline-variant flex items-center justify-between">
+        <h2 class="font-headline text-headline-md text-light-on-surface">Votre panier</h2>
+        <button type="button" onclick="toggleCartDrawer(false)" aria-label="Fermer le panier" class="w-9 h-9 rounded-full hover:bg-light-surface-container-low flex items-center justify-center">
+          <span class="material-symbols-outlined text-title-lg" aria-hidden="true">close</span>
+        </button>
+      </div>
+      <div id="drawer-items" class="flex-1 overflow-y-auto p-gutter-lg flex flex-col gap-gutter-md">
+        <div class="flex items-center gap-gutter-md pb-gutter-md border-b border-light-outline-variant">
+          <img src="https://lh3.googleusercontent.com/aida/ALJJyrBNB8kXpJUQwf8kf2f3vEQJQzjxhp3CNWtuOJRa4cm_aY9aX0URCn8AthgtEWas8iKyz3gdmNYPWdFLT11ZUEmo6-Uz6DIMJUPKV84YsoJ-juoVQenmfxoyfaxK_vUTJwE68pSqbIpWeYOS5IydN4EJJbEFezoJZFzxpqp7qUzH5bt89Ui7d7I1bg6rXhTqjeWEWymj5NMWGMQ9YK7u0H86NFqQoo192g2-Tg9zfizfDFhpUxg" alt="Hoodie" class="w-16 h-16 rounded-md object-cover bg-light-surface-container-low" data-stitch-original-src="a96d3b7a6c61e426===../../images/prod_hoodie.jpg">
+          <div class="flex-1">
+            <h3 class="font-title text-title-md text-light-on-surface">Hoodie Heavyweight 480g</h3>
+            <p class="font-body text-body-sm text-light-on-surface-variant">Taille L • Noir</p>
+            <p class="font-label text-label-lg text-light-on-surface tabular-nums">149,00 TND</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-gutter-md pb-gutter-md border-b border-light-outline-variant">
+          <img src="https://lh3.googleusercontent.com/aida/ALJJyrChiCC7K-mWx-3hqfFbnah3PwMWsigsa8mqFRKsgLKo2-oiDSCu9waSV0DKR32CVvPlGav3-J-lrw0z1fzTvBqCqbIV4Kvdc1cOzd77VJDUq7lFgHtNEiBLD50DMIpumVvCKWHC3wzssyiLPjtIzxcFof4BkNkY3k1INYk1yZXko7DR2JKDKECvlIPWqhZB6kVbFVrCvEMAUbF9pae-dchJUFuvK15LJRc9l5gUS2VtFBB2HA" alt="Sérum" class="w-16 h-16 rounded-md object-cover bg-light-surface-container-low" data-stitch-original-src="5eb88a346a278d90===../../images/prod_serum.jpg">
+          <div class="flex-1">
+            <h3 class="font-title text-title-md text-light-on-surface">Sérum Éclat Vitamine C</h3>
+            <p class="font-body text-body-sm text-light-on-surface-variant">30 ml</p>
+            <p class="font-label text-label-lg text-light-on-surface tabular-nums">79,00 TND</p>
+          </div>
+        </div>
+      </div>
+      <div class="p-gutter-lg border-t border-light-outline-variant bg-light-surface-container-low flex flex-col gap-gutter-md">
+        <div class="flex items-center justify-between">
+          <span class="font-body text-body-md text-light-on-surface-variant">Livraison</span>
+          <span class="font-label text-label-md text-success">Gratuite (≥ 150 TND)</span>
+        </div>
+        <div class="flex items-center justify-between">
+          <span class="font-title text-title-lg text-light-on-surface">Total</span>
+          <span id="drawer-total" class="font-headline text-headline-md text-light-on-surface tabular-nums">228,00 TND</span>
+        </div>
+        <a href="../checkout/Checkout.html" class="w-full inline-flex items-center justify-center bg-light-primary text-light-on-primary py-3.5 rounded-md font-label text-label-lg hover:bg-light-primary-container">Passer la commande</a>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let cartCount = 2;
+    let cartTotal = 228;
+    function toggleCartDrawer(open) {
+      const drawer = document.getElementById('cart-drawer');
+      if (drawer) drawer.hidden = !open;
+    }
+    function addToCart(name, price, btn) {
+      cartCount += 1;
+      cartTotal += price;
+      const badge = document.querySelector('#header-cart-count span');
+      if (badge) badge.textContent = String(cartCount);
+      const totalEl = document.getElementById('drawer-total');
+      if (totalEl) totalEl.textContent = cartTotal.toFixed(2).replace('.', ',') + ' TND';
+      if (btn) {
+        const label = btn.querySelector('span:last-child');
+        const prev = label.textContent;
+        label.textContent = 'Ajouté !';
+        setTimeout(() => { label.textContent = prev; }, 1200);
+      }
+    }
+    function setLang(lang) {
+      const html = document.documentElement;
+      const ann = document.querySelector('[data-i18n="announcement"]');
+      if (lang === 'ar') {
+        html.setAttribute('dir', 'rtl');
+        html.setAttribute('lang', 'ar');
+        if (ann) ann.textContent = 'توصيل مجاني ابتداءً من 150 دينار | الدفع عند الاستلام';
+      } else {
+        html.setAttribute('dir', 'ltr');
+        html.setAttribute('lang', 'fr');
+        if (ann) ann.textContent = 'Livraison gratuite dès 150 TND | Paiement à la livraison';
+      }
+    }
+  </script>
+
+
+</body></html>

@@ -1,0 +1,61 @@
+@import "tailwindcss";
+
+@theme inline {
+  --color-accent: #FF6B35;
+  --color-on-accent: #111111;
+  --color-success: #15803D;
+  --color-on-success: #FFFFFF;
+  --color-success-container: #DCFCE7;
+  --color-on-success-container: #14532D;
+
+  --color-light-primary: #111111;
+  --color-light-on-primary: #FFFFFF;
+  --color-light-primary-container: #1C1B1B;
+  --color-light-on-primary-container: #E5E2E1;
+
+  --color-light-secondary: #AB3500;
+  --color-light-on-secondary: #FFFFFF;
+  --color-light-secondary-container: #FFDBD0;
+  --color-light-on-secondary-container: #390C00;
+
+  --color-light-error: #BA1A1A;
+  --color-light-on-error: #FFFFFF;
+  --color-light-error-container: #FFDAD6;
+  --color-light-on-error-container: #93000A;
+
+  --color-light-background: #FAFAFA;
+  --color-light-on-background: #1A1C1C;
+  --color-light-surface: #FAFAFA;
+  --color-light-surface-container-lowest: #FFFFFF;
+  --color-light-surface-container-low: #F3F3F3;
+  --color-light-surface-container: #EEEEEE;
+  --color-light-surface-container-high: #E8E8E8;
+  --color-light-surface-container-highest: #E2E2E2;
+
+  --color-light-on-surface: #1A1C1C;
+  --color-light-on-surface-variant: #444748;
+  --color-light-outline: #747878;
+  --color-light-outline-variant: #E2E2E2;
+  --color-light-inverse-surface: #111111;
+  --color-light-inverse-on-surface: #FAFAFA;
+
+  --font-display: var(--font-poppins), sans-serif;
+  --font-headline: var(--font-poppins), sans-serif;
+  --font-title: var(--font-poppins), sans-serif;
+  --font-body: var(--font-jakarta), sans-serif;
+  --font-label: var(--font-poppins), sans-serif;
+  --font-mono: var(--font-source-code), monospace;
+  --font-arabic: var(--font-cairo), var(--font-jakarta), sans-serif;
+}
+
+html[dir="rtl"] body {
+  font-family: var(--font-cairo), var(--font-jakarta), sans-serif;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
