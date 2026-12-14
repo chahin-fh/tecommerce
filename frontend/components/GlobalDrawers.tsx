@@ -75,6 +75,8 @@ export function GlobalDrawers() {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 12 }}
             transition={{ duration: 0.2 }}
+            role="status"
+            aria-live="polite"
             className="fixed bottom-6 left-1/2 -translate-x-1/2 z-[60] bg-light-primary text-light-on-primary px-4 py-2.5 rounded-xl shadow-lg flex items-center gap-2 font-label text-xs font-semibold"
           >
             <CheckCircle2 className="w-4 h-4 text-accent shrink-0" />

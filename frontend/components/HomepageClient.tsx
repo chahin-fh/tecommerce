@@ -18,6 +18,7 @@ import {
   CATEGORIES,
   PRODUCTS,
   CUSTOMER_REVIEWS,
+  getCategoryCountLabel,
 } from '@/lib/products';
 import { STORE_IMAGES } from '@/lib/assets';
 import { useStore } from './StoreProvider';
@@ -225,7 +226,7 @@ export function HomepageClient() {
                       {lang === 'ar' ? cat.nameAr : cat.name}
                     </h3>
                     <p className="font-body text-xs text-light-on-surface-variant">
-                      {lang === 'ar' ? cat.countLabelAr : cat.countLabel}
+                      {getCategoryCountLabel(cat.key, lang)}
                     </p>
                   </div>
                   <ArrowRight className="w-5 h-5 text-light-on-surface" aria-hidden="true" />

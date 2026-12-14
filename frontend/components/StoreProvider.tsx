@@ -1,7 +1,11 @@
 'use client';
 
 import React, { createContext, useContext, useEffect, useState, useCallback, useMemo } from 'react';
-import { FREE_SHIPPING_THRESHOLD, STANDARD_SHIPPING_FEE } from '@/lib/products';
+import {
+  FREE_SHIPPING_THRESHOLD,
+  STANDARD_SHIPPING_FEE,
+  getProductById,
+} from '@/lib/products';
 import { TRANSLATIONS, type Lang } from '@/lib/i18n';
 
 export interface CartItem {
@@ -204,16 +208,25 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
   const addToCart = useCallback(
     (item: Omit<CartItem, 'quantity'>, quantity = 1) => {
+      const stock = getProductById(item.productId)?.stockCount;
       setCart((prev) => {
         const idx = prev.findIndex(
           (i) => i.productId === item.productId && i.size === item.size && i.color === item.color
         );
         if (idx > -1) {
+          const nextQuantity = Math.min(
+            stock ?? Number.POSITIVE_INFINITY,
+            prev[idx].quantity + quantity
+          );
+          if (nextQuantity === prev[idx].quantity) return prev;
           const next = [...prev];
-          next[idx] = { ...next[idx], quantity: next[idx].quantity + quantity };
+          next[idx] = { ...next[idx], quantity: nextQuantity };
           return next;
         }
-        return [...prev, { ...item, quantity }];
+        return [
+          ...prev,
+          { ...item, quantity: Math.max(1, Math.min(stock ?? Number.POSITIVE_INFINITY, quantity)) },
+        ];
       });
       showToast(`${item.name} ajouté au panier`);
     },
@@ -223,7 +236,15 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const updateCartQuantity = useCallback((index: number, delta: number) => {
     setCart((prev) =>
       prev
-        .map((item, idx) => (idx === index ? { ...item, quantity: item.quantity + delta } : item))
+        .map((item, idx) => {
+          if (idx !== index) return item;
+          const stock = getProductById(item.productId)?.stockCount;
+          const nextQuantity = Math.min(
+            stock ?? Number.POSITIVE_INFINITY,
+            item.quantity + delta
+          );
+          return { ...item, quantity: nextQuantity };
+        })
         .filter((item) => item.quantity > 0)
     );
   }, []);
@@ -238,14 +259,15 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
   const toggleWishlist = useCallback(
     (productId: string) => {
-      setWishlist((prev) => {
-        const exists = prev.includes(productId);
-        const next = exists ? prev.filter((id) => id !== productId) : [...prev, productId];
-        showToast(exists ? 'Retiré des favoris' : 'Ajouté aux favoris');
-        return next;
-      });
+      const exists = wishlist.includes(productId);
+      setWishlist((prev) =>
+        prev.includes(productId)
+          ? prev.filter((id) => id !== productId)
+          : [...prev, productId]
+      );
+      showToast(exists ? 'Retiré des favoris' : 'Ajouté aux favoris');
     },
-    [showToast]
+    [wishlist, showToast]
   );
 
   const isInWishlist = useCallback((productId: string) => wishlist.includes(productId), [wishlist]);

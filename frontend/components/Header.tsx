@@ -14,7 +14,12 @@ import {
   Menu,
   X,
 } from "lucide-react";
-import { CATEGORIES, PRODUCTS, formatTnd } from "@/lib/products";
+import {
+  CATEGORIES,
+  PRODUCTS,
+  formatTnd,
+  normalizeSearch,
+} from "@/lib/products";
 import { useStore } from "./StoreProvider";
 
 export function Header() {
@@ -49,11 +54,12 @@ export function Header() {
   const searchResults =
     searchQuery.trim().length > 0
       ? PRODUCTS.filter((p) => {
-          const q = searchQuery.toLowerCase();
+          const q = normalizeSearch(searchQuery);
           return (
-            p.name.toLowerCase().includes(q) ||
-            p.nameAr.toLowerCase().includes(q) ||
-            p.categoryLabel.toLowerCase().includes(q)
+            normalizeSearch(p.name).includes(q) ||
+            normalizeSearch(p.nameAr).includes(q) ||
+            normalizeSearch(p.categoryLabel).includes(q) ||
+            normalizeSearch(p.categoryLabelAr).includes(q)
           );
         }).slice(0, 5)
       : [];
@@ -159,7 +165,7 @@ export function Header() {
         {/* Search Bar */}
         <div
           ref={searchRef}
-          className="hidden md:flex flex-1 max-w-md relative"
+          className="hidden md:flex flex-1 min-w-0 max-w-md relative"
         >
           <form
             onSubmit={handleSearchSubmit}

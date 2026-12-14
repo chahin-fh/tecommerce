@@ -18,5 +18,8 @@ export default async function ProductDetailPage({
     notFound();
   }
 
-  return <ProductDetailClient product={product} />;
+  // Key on the slug so gallery/size/color/quantity state is reset when navigating
+  // from one product page to another. Without it, React reuses the component and
+  // keeps the previous product's selections.
+  return <ProductDetailClient key={product.slug} product={product} />;
 }

@@ -2,11 +2,13 @@
 
 import React, { useState, useMemo } from 'react';
 import Link from 'next/link';
-import { useSearchParams } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { ChevronLeft, ChevronRight, SlidersHorizontal } from 'lucide-react';
 import {
   PRODUCTS,
   CATEGORIES,
+  getCategoryCount,
+  normalizeSearch,
   type CategoryKey,
 } from '@/lib/products';
 import { useStore } from './StoreProvider';
@@ -58,6 +60,7 @@ function ShopContent({
   paramQuery: string;
 }) {
   const { lang } = useStore();
+  const router = useRouter();
 
   const initialCategories: CategoryKey[] =
     paramCategory && CATEGORIES.some((c) => c.key === paramCategory)
@@ -86,6 +89,11 @@ function ShopContent({
     setSelectedColor(null);
     setSortMode('popular');
     setPage(1);
+    // Also clear URL-driven filters (category, filter, search) so the button is
+    // never a no-op on /shop?q=... or /shop?filter=...
+    if (paramCategory || paramFilter || paramQuery.trim()) {
+      router.replace('/shop');
+    }
   };
 
   const filteredProducts = useMemo(() => {
@@ -111,12 +119,13 @@ function ShopContent({
       if (paramFilter === 'best-sellers' && !p.isBestSeller) return false;
       if (paramFilter === 'new' && !p.isNew) return false;
       if (paramQuery.trim()) {
-        const q = paramQuery.trim().toLowerCase();
+        const q = normalizeSearch(paramQuery.trim());
         const hit =
-          p.name.toLowerCase().includes(q) ||
-          p.nameAr.toLowerCase().includes(q) ||
-          p.categoryLabel.toLowerCase().includes(q) ||
-          p.description.toLowerCase().includes(q);
+          normalizeSearch(p.name).includes(q) ||
+          normalizeSearch(p.nameAr).includes(q) ||
+          normalizeSearch(p.categoryLabel).includes(q) ||
+          normalizeSearch(p.categoryLabelAr).includes(q) ||
+          normalizeSearch(p.description).includes(q);
         if (!hit) return false;
       }
       return true;
@@ -139,8 +148,16 @@ function ShopContent({
     safePage * ITEMS_PER_PAGE
   );
 
+  const activeCategory = paramCategory
+    ? CATEGORIES.find((c) => c.key === paramCategory)
+    : undefined;
+
   const pageHeading = paramQuery.trim()
     ? `Résultats pour "${paramQuery.trim()}"`
+    : activeCategory
+    ? lang === 'ar'
+      ? activeCategory.nameAr
+      : activeCategory.name
     : paramFilter === 'flash'
     ? 'Ventes Flash tecommerce'
     : paramFilter === 'best-sellers'
@@ -163,7 +180,9 @@ function ShopContent({
                 Accueil
               </Link>
               <span>/</span>
-              <span className="text-light-on-surface">Catalogue complet</span>
+              <span className="text-light-on-surface">
+                {activeCategory ? (lang === 'ar' ? activeCategory.nameAr : activeCategory.name) : 'Catalogue complet'}
+              </span>
             </nav>
             <h1 className="font-headline text-2xl sm:text-3xl font-semibold text-light-on-surface">
               {pageHeading}
@@ -174,7 +193,7 @@ function ShopContent({
             </p>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3">
             <button
               type="button"
               onClick={() => setShowMobileFilters((v) => !v)}
@@ -239,7 +258,7 @@ function ShopContent({
                     className="rounded border-light-outline text-light-primary focus:ring-light-primary w-4 h-4"
                   />
                   <span>
-                    {lang === 'ar' ? cat.nameAr : cat.name} ({cat.countLabel.split(' ')[0]})
+                    {lang === 'ar' ? cat.nameAr : cat.name} ({getCategoryCount(cat.key)})
                   </span>
                 </label>
               ))}
@@ -329,10 +348,14 @@ function ShopContent({
             {pagedProducts.length === 0 ? (
               <div className="bg-light-surface-container-lowest border border-light-outline-variant rounded-2xl p-12 text-center flex flex-col items-center gap-4">
                 <p className="font-headline text-xl font-semibold text-light-on-surface">
-                  Aucun produit ne correspond à ces filtres
+                  {paramQuery.trim()
+                    ? `Aucun résultat pour "${paramQuery.trim()}"`
+                    : 'Aucun produit ne correspond à ces filtres'}
                 </p>
                 <p className="font-body text-sm text-light-on-surface-variant max-w-md">
-                  Ajustez votre budget maximum ou réinitialisez les filtres pour afficher toute la collection tecommerce.
+                  {paramQuery.trim()
+                    ? 'Vérifiez l’orthographe ou essayez un autre mot-clé, par exemple « hoodie » ou « sérum ».'
+                    : 'Ajustez votre budget maximum ou réinitialisez les filtres pour afficher toute la collection tecommerce.'}
                 </p>
                 <button
                   type="button"

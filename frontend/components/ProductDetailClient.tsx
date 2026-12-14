@@ -45,7 +45,14 @@ export function ProductDetailClient({ product }: ProductDetailClientProps) {
   const wishlisted = isInWishlist(product.id);
   const mainImage = product.gallery[activeImageIndex]?.src ?? product.image;
 
-  const relatedProducts = PRODUCTS.filter((p) => p.id !== product.id).slice(0, 4);
+  // Same-category products first, then the rest as a fallback.
+  const relatedProducts = [
+    ...PRODUCTS.filter((p) => p.id !== product.id && p.category === product.category),
+    ...PRODUCTS.filter((p) => p.id !== product.id && p.category !== product.category),
+  ].slice(0, 4);
+
+  const hasSizeGuide =
+    product.category === 'streetwear' && product.sizes.some((s) => ['S', 'M', 'L', 'XL'].includes(s));
 
   const handleAddToCart = () => {
     addToCart(
@@ -218,13 +225,15 @@ export function ProductDetailClient({ product }: ProductDetailClientProps) {
                 <span className="font-label text-xs font-semibold text-light-on-surface">
                   {product.sizes.length > 1 ? 'Taille / Format' : 'Format'}
                 </span>
-                <button
-                  type="button"
-                  onClick={() => setSizeGuideOpen(true)}
-                  className="font-body text-xs text-light-on-surface-variant underline hover:text-light-on-surface cursor-pointer"
-                >
-                  Guide des tailles
-                </button>
+                {hasSizeGuide && (
+                  <button
+                    type="button"
+                    onClick={() => setSizeGuideOpen(true)}
+                    className="font-body text-xs text-light-on-surface-variant underline hover:text-light-on-surface cursor-pointer"
+                  >
+                    Guide des tailles
+                  </button>
+                )}
               </div>
               <div className="grid grid-cols-4 gap-2">
                 {product.sizes.map((sz) => (

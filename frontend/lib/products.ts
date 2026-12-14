@@ -477,6 +477,16 @@ export const PRODUCTS: Product[] = [
   },
 ];
 
+export function getCategoryCount(key: CategoryKey): number {
+  return PRODUCTS.filter((p) => p.category === key).length;
+}
+
+export function getCategoryCountLabel(key: CategoryKey, lang: 'fr' | 'ar'): string {
+  const count = getCategoryCount(key);
+  if (lang === 'ar') return `${count} منتج`;
+  return `${count} article${count > 1 ? 's' : ''}`;
+}
+
 export interface CustomerReview {
   id: string;
   author: string;
@@ -512,17 +522,27 @@ export const TUNISIA_GOVERNORATES = [
   'Tunis',
   'Ariana',
   'Ben Arous',
-  'Manouba',
-  'Sousse',
-  'Sfax',
+  'La Manouba',
   'Nabeul',
-  'Bizerte',
-  'Monastir',
-  'Kairouan',
-  'Gabès',
-  'Mahdia',
-  'Médenine',
   'Zaghouan',
+  'Bizerte',
+  'Béja',
+  'Jendouba',
+  'Le Kef',
+  'Siliana',
+  'Sousse',
+  'Monastir',
+  'Mahdia',
+  'Sfax',
+  'Kairouan',
+  'Kasserine',
+  'Sidi Bouzid',
+  'Gabès',
+  'Médenine',
+  'Tataouine',
+  'Gafsa',
+  'Tozeur',
+  'Kébili',
 ] as const;
 
 export const PROMO_CODES: Record<string, { type: 'percent' | 'fixed'; value: number; label: string }> = {
@@ -538,6 +558,14 @@ export const STANDARD_SHIPPING_FEE = 7;
 
 export function formatTnd(amount: number): string {
   return `${amount.toFixed(2).replace('.', ',')} TND`;
+}
+
+/** Accent/case-insensitive comparison so "serum" matches "Sérum". */
+export function normalizeSearch(text: string): string {
+  return text
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
 }
 
 export function getProductBySlug(slug: string): Product | undefined {
