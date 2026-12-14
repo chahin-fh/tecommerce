@@ -1,12 +1,21 @@
-'use client';
+"use client";
 
-import React, { useState, useRef, useEffect } from 'react';
-import Link from 'next/link';
-import Image from 'next/image';
-import { useRouter, usePathname } from 'next/navigation';
-import { ChevronDown, Search, User, Heart, ShoppingBag, Menu, X } from 'lucide-react';
-import { CATEGORIES, PRODUCTS, formatTnd } from '@/lib/products';
-import { useStore } from './StoreProvider';
+import React, { useState, useRef, useEffect } from "react";
+import Link from "next/link";
+import Image from "next/image";
+import { useRouter, usePathname } from "next/navigation";
+import { AnimatePresence, motion } from "motion/react";
+import {
+  ChevronDown,
+  Search,
+  User,
+  Heart,
+  ShoppingBag,
+  Menu,
+  X,
+} from "lucide-react";
+import { CATEGORIES, PRODUCTS, formatTnd } from "@/lib/products";
+import { useStore } from "./StoreProvider";
 
 export function Header() {
   const {
@@ -18,7 +27,7 @@ export function Header() {
     setWishlistOpen,
     setAccountOpen,
   } = useStore();
-  const [searchQuery, setSearchQuery] = useState('');
+  const [searchQuery, setSearchQuery] = useState("");
   const [searchFocused, setSearchFocused] = useState(false);
   const [megaMenuOpen, setMegaMenuOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -33,8 +42,8 @@ export function Header() {
         setSearchFocused(false);
       }
     }
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
   const searchResults =
@@ -68,7 +77,11 @@ export function Header() {
             aria-label="Menu"
             className="lg:hidden inline-flex items-center justify-center w-10 h-10 rounded-full text-light-on-surface hover:bg-light-surface-container-low cursor-pointer"
           >
-            {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+            {mobileMenuOpen ? (
+              <X className="w-5 h-5" />
+            ) : (
+              <Menu className="w-5 h-5" />
+            )}
           </button>
 
           <Link
@@ -78,7 +91,10 @@ export function Header() {
             tecommerce<span className="text-accent">.</span>
           </Link>
 
-          <nav className="hidden lg:flex items-center gap-6" aria-label="Navigation principale">
+          <nav
+            className="hidden lg:flex items-center gap-6"
+            aria-label="Navigation principale"
+          >
             <div
               className="relative"
               onMouseEnter={() => setMegaMenuOpen(true)}
@@ -87,9 +103,9 @@ export function Header() {
               <Link
                 href="/shop"
                 className={`inline-flex items-center gap-1 font-label text-sm font-semibold py-2 whitespace-nowrap shrink-0 transition-colors ${
-                  pathname === '/shop'
-                    ? 'text-light-primary border-b-2 border-light-primary'
-                    : 'text-light-on-surface hover:text-light-primary'
+                  pathname === "/shop"
+                    ? "text-light-primary border-b-2 border-light-primary"
+                    : "text-light-on-surface hover:text-light-primary"
                 }`}
               >
                 <span>{t.categories}</span>
@@ -106,10 +122,10 @@ export function Header() {
                       className="flex flex-col gap-1 p-3 rounded-xl hover:bg-light-surface-container-low transition-colors"
                     >
                       <span className="font-title text-sm font-semibold text-light-on-surface">
-                        {lang === 'ar' ? cat.nameAr : cat.name}
+                        {lang === "ar" ? cat.nameAr : cat.name}
                       </span>
                       <span className="font-body text-xs text-light-on-surface-variant">
-                        {lang === 'ar' ? cat.subtitleAr : cat.subtitle}
+                        {lang === "ar" ? cat.subtitleAr : cat.subtitle}
                       </span>
                     </Link>
                   ))}
@@ -118,19 +134,21 @@ export function Header() {
             </div>
 
             <Link
-              href={pathname === '/' ? '#best-sellers' : '/shop?filter=best-sellers'}
+              href={
+                pathname === "/" ? "#best-sellers" : "/shop?filter=best-sellers"
+              }
               className="font-label text-sm font-semibold text-light-on-surface-variant hover:text-light-on-surface whitespace-nowrap shrink-0 transition-colors"
             >
               {t.bestSellers}
             </Link>
             <Link
-              href={pathname === '/' ? '#new-arrivals' : '/shop?filter=new'}
+              href={pathname === "/" ? "#new-arrivals" : "/shop?filter=new"}
               className="font-label text-sm font-semibold text-light-on-surface-variant hover:text-light-on-surface whitespace-nowrap shrink-0 transition-colors"
             >
               {t.newArrivals}
             </Link>
             <Link
-              href={pathname === '/' ? '#flash-sale' : '/shop?filter=flash'}
+              href={pathname === "/" ? "#flash-sale" : "/shop?filter=flash"}
               className="font-label text-sm font-semibold text-light-secondary hover:opacity-80 whitespace-nowrap shrink-0 transition-opacity"
             >
               {t.flashSale}
@@ -139,8 +157,14 @@ export function Header() {
         </div>
 
         {/* Search Bar */}
-        <div ref={searchRef} className="hidden md:flex flex-1 max-w-md relative">
-          <form onSubmit={handleSearchSubmit} className="relative flex items-center w-full">
+        <div
+          ref={searchRef}
+          className="hidden md:flex flex-1 max-w-md relative"
+        >
+          <form
+            onSubmit={handleSearchSubmit}
+            className="relative flex items-center w-full"
+          >
             <Search
               className="w-4 h-4 absolute left-3.5 text-light-on-surface-variant pointer-events-none"
               aria-hidden="true"
@@ -165,7 +189,7 @@ export function Header() {
                       href={`/product/${p.slug}`}
                       onClick={() => {
                         setSearchFocused(false);
-                        setSearchQuery('');
+                        setSearchQuery("");
                       }}
                       className="flex items-center gap-3 p-3 hover:bg-light-surface-container-low transition-colors"
                     >
@@ -180,10 +204,10 @@ export function Header() {
                       </div>
                       <div className="flex-1 min-w-0">
                         <p className="font-title text-sm font-semibold text-light-on-surface truncate">
-                          {lang === 'ar' ? p.nameAr : p.name}
+                          {lang === "ar" ? p.nameAr : p.name}
                         </p>
                         <p className="font-body text-xs text-light-on-surface-variant">
-                          {lang === 'ar' ? p.categoryLabelAr : p.categoryLabel}
+                          {lang === "ar" ? p.categoryLabelAr : p.categoryLabel}
                         </p>
                       </div>
                       <span className="font-label text-xs font-semibold text-light-on-surface tabular-nums shrink-0">
@@ -248,59 +272,100 @@ export function Header() {
         </div>
       </div>
 
-      {/* Mobile Navigation Drawer */}
-      {mobileMenuOpen && (
-        <div className="lg:hidden border-t border-light-outline-variant bg-light-surface-container-lowest px-4 py-4 flex flex-col gap-4">
-          <form onSubmit={handleSearchSubmit} className="relative flex items-center w-full md:hidden">
-            <Search
-              className="w-4 h-4 absolute left-3.5 text-light-on-surface-variant pointer-events-none"
-              aria-hidden="true"
-            />
-            <input
-              type="search"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder={t.searchPlaceholder}
-              className="w-full rounded-full bg-light-surface-container-low border border-light-outline-variant pl-10 pr-4 py-2 font-body text-sm text-light-on-surface focus:outline-none focus:border-light-primary"
-            />
-          </form>
-          <div className="grid grid-cols-2 gap-2">
-            {CATEGORIES.map((cat) => (
-              <Link
-                key={cat.key}
-                href={`/shop?category=${cat.key}`}
-                onClick={() => setMobileMenuOpen(false)}
-                className="px-3 py-2.5 rounded-lg bg-light-surface-container-low font-label text-sm font-semibold text-light-on-surface"
-              >
-                {lang === 'ar' ? cat.nameAr : cat.name}
-              </Link>
-            ))}
-          </div>
-          <div className="flex flex-wrap gap-3 pt-2 border-t border-light-outline-variant">
-            <Link
-              href="/shop"
-              onClick={() => setMobileMenuOpen(false)}
-              className="font-label text-sm font-semibold text-light-primary"
+      {/* Mobile Navigation Drawer (slides in from the left) */}
+      <AnimatePresence>
+        {mobileMenuOpen && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.2 }}
+            onClick={() => setMobileMenuOpen(false)}
+            className="fixed inset-0 z-50 lg:hidden bg-light-primary/40 backdrop-blur-[2px]"
+          >
+            <motion.div
+              initial={{ x: "-100%" }}
+              animate={{ x: 0 }}
+              exit={{ x: "-100%" }}
+              transition={{ type: "spring", stiffness: 360, damping: 36 }}
+              onClick={(e) => e.stopPropagation()}
+              className="w-full max-w-xs sm:max-w-sm h-full bg-light-surface-container-lowest flex flex-col shadow-xl"
             >
-              Catalogue complet
-            </Link>
-            <Link
-              href="/shop?filter=best-sellers"
-              onClick={() => setMobileMenuOpen(false)}
-              className="font-label text-sm font-semibold text-light-on-surface-variant"
-            >
-              {t.bestSellers}
-            </Link>
-            <Link
-              href="/shop?filter=flash"
-              onClick={() => setMobileMenuOpen(false)}
-              className="font-label text-sm font-semibold text-light-secondary"
-            >
-              {t.flashSale}
-            </Link>
-          </div>
-        </div>
-      )}
+              <div className="h-16 px-4 flex items-center justify-between border-b border-light-outline-variant shrink-0">
+                <Link
+                  href="/"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="font-display text-xl font-semibold tracking-tight text-light-primary"
+                >
+                  tecommerce<span className="text-accent">.</span>
+                </Link>
+                <button
+                  type="button"
+                  onClick={() => setMobileMenuOpen(false)}
+                  aria-label="Fermer le menu"
+                  className="inline-flex items-center justify-center w-9 h-9 rounded-full text-light-on-surface hover:bg-light-surface-container-low cursor-pointer"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              <div className="flex-1 overflow-y-auto px-4 py-4 flex flex-col gap-4">
+                <form
+                  onSubmit={handleSearchSubmit}
+                  className="relative flex items-center w-full md:hidden"
+                >
+                  <Search
+                    className="w-4 h-4 absolute left-3.5 text-light-on-surface-variant pointer-events-none"
+                    aria-hidden="true"
+                  />
+                  <input
+                    type="search"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder={t.searchPlaceholder}
+                    className="w-full rounded-full bg-light-surface-container-low border border-light-outline-variant pl-10 pr-4 py-2 font-body text-sm text-light-on-surface focus:outline-none focus:border-light-primary"
+                  />
+                </form>
+                <div className="grid grid-cols-2 gap-2">
+                  {CATEGORIES.map((cat) => (
+                    <Link
+                      key={cat.key}
+                      href={`/shop?category=${cat.key}`}
+                      onClick={() => setMobileMenuOpen(false)}
+                      className="px-3 py-2.5 rounded-lg bg-light-surface-container-low font-label text-sm font-semibold text-light-on-surface"
+                    >
+                      {lang === "ar" ? cat.nameAr : cat.name}
+                    </Link>
+                  ))}
+                </div>
+                <div className="flex flex-wrap gap-3 pt-2 border-t border-light-outline-variant">
+                  <Link
+                    href="/shop"
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="font-label text-sm font-semibold text-light-primary"
+                  >
+                    Catalogue complet
+                  </Link>
+                  <Link
+                    href="/shop?filter=best-sellers"
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="font-label text-sm font-semibold text-light-on-surface-variant"
+                  >
+                    {t.bestSellers}
+                  </Link>
+                  <Link
+                    href="/shop?filter=flash"
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="font-label text-sm font-semibold text-light-secondary"
+                  >
+                    {t.flashSale}
+                  </Link>
+                </div>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </header>
   );
 }
