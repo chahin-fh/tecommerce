@@ -12,24 +12,17 @@ import {
   ChevronLeft,
   ChevronRight,
   Timer,
-  Star,
 } from 'lucide-react';
-import {
-  CATEGORIES,
-  PRODUCTS,
-  CUSTOMER_REVIEWS,
-  getCategoryCountLabel,
-} from '@/lib/products';
 import { STORE_IMAGES } from '@/lib/assets';
 import { useStore } from './StoreProvider';
 import { StoreShell } from './StoreShell';
 import { ProductCard } from './ProductCard';
 
 export function HomepageClient() {
-  const { lang, t, setInfoModal, showToast } = useStore();
+  const { lang, t, setInfoModal, showToast, products, categories } = useStore();
 
   // Best-seller carousel paging (4 items per view)
-  const bestSellers = PRODUCTS.filter((p) => p.isBestSeller);
+  const bestSellers = products.filter((p) => p.isBestSeller);
   const [bsPage, setBsPage] = useState(0);
   const totalBsPages = Math.max(1, Math.ceil(bestSellers.length / 4));
   const visibleBestSellers = bestSellers.slice(bsPage * 4, bsPage * 4 + 4);
@@ -40,7 +33,7 @@ export function HomepageClient() {
       ? bestSellers.slice(bestSellers.length - 4)
       : visibleBestSellers;
 
-  const newArrivals = PRODUCTS.filter((p) => p.isNew).slice(0, 4);
+  const newArrivals = products.filter((p) => p.isNew).slice(0, 4);
 
   // Live Flash Sale Countdown (starts at 04:38:12 matching Stitch design)
   const [secondsLeft, setSecondsLeft] = useState(4 * 3600 + 38 * 60 + 12);
@@ -205,7 +198,7 @@ export function HomepageClient() {
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 items-stretch">
-            {CATEGORIES.map((cat) => (
+            {categories.map((cat) => (
               <Link
                 key={cat.key}
                 href={`/shop?category=${cat.key}`}
@@ -226,7 +219,7 @@ export function HomepageClient() {
                       {lang === 'ar' ? cat.nameAr : cat.name}
                     </h3>
                     <p className="font-body text-xs text-light-on-surface-variant">
-                      {getCategoryCountLabel(cat.key, lang)}
+                      {lang === 'ar' ? cat.countLabelAr : cat.countLabel}
                     </p>
                   </div>
                   <ArrowRight className="w-5 h-5 text-light-on-surface" aria-hidden="true" />
@@ -359,39 +352,6 @@ export function HomepageClient() {
           </div>
         </section>
 
-        {/* Customer Reviews */}
-        <section className="max-w-[1280px] w-full mx-auto px-4 lg:px-8 flex flex-col gap-6">
-          <div className="flex flex-col gap-1">
-            <h2 className="font-headline text-2xl sm:text-3xl font-semibold text-light-on-surface">
-              {t.trustTitle}
-            </h2>
-            <p className="font-body text-sm text-light-on-surface-variant">{t.trustSub}</p>
-          </div>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 items-stretch">
-            {CUSTOMER_REVIEWS.map((review) => (
-              <article
-                key={review.id}
-                className="bg-light-surface-container-lowest border border-light-outline-variant rounded-2xl p-6 flex flex-col gap-4 h-full"
-              >
-                <div className="flex items-center gap-1 text-accent">
-                  {[0, 1, 2, 3, 4].map((idx) => (
-                    <Star key={idx} className="w-4 h-4 fill-current" aria-hidden="true" />
-                  ))}
-                </div>
-                <p className="font-body text-sm text-light-on-surface leading-relaxed">
-                  &quot;{review.quote}&quot;
-                </p>
-                <div className="mt-auto flex items-center justify-between pt-3 border-t border-light-outline-variant">
-                  <span className="font-title text-sm font-semibold text-light-on-surface">
-                    {review.author}
-                  </span>
-                  <span className="font-body text-xs text-success">{review.location}</span>
-                </div>
-              </article>
-            ))}
-          </div>
-        </section>
-
         {/* Newsletter & Instagram */}
         <section className="max-w-[1280px] w-full mx-auto px-4 lg:px-8 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
           <div className="lg:col-span-6 bg-light-surface-container-low rounded-3xl p-8 flex flex-col gap-4">
@@ -431,7 +391,7 @@ export function HomepageClient() {
               </button>
             </div>
             <div className="grid grid-cols-4 gap-2.5">
-              {CATEGORIES.map((cat) => (
+              {categories.map((cat) => (
                 <Link
                   key={cat.key}
                   href={`/shop?category=${cat.key}`}

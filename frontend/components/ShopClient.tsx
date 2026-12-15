@@ -5,9 +5,7 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { ChevronLeft, ChevronRight, SlidersHorizontal } from 'lucide-react';
 import {
-  PRODUCTS,
-  CATEGORIES,
-  getCategoryCount,
+  CATEGORY_KEYS,
   normalizeSearch,
   type CategoryKey,
 } from '@/lib/products';
@@ -59,13 +57,13 @@ function ShopContent({
   paramFilter: string | null;
   paramQuery: string;
 }) {
-  const { lang } = useStore();
+  const { lang, products, categories } = useStore();
   const router = useRouter();
 
   const initialCategories: CategoryKey[] =
-    paramCategory && CATEGORIES.some((c) => c.key === paramCategory)
+    paramCategory && categories.some((c) => c.key === paramCategory)
       ? [paramCategory]
-      : ['streetwear', 'cosmetiques', 'electronique', 'deco'];
+      : [...CATEGORY_KEYS];
 
   const [selectedCategories, setSelectedCategories] = useState<CategoryKey[]>(initialCategories);
   const [maxPrice, setMaxPrice] = useState<number>(500);
@@ -83,7 +81,7 @@ function ShopContent({
   };
 
   const resetFilters = () => {
-    setSelectedCategories(['streetwear', 'cosmetiques', 'electronique', 'deco']);
+    setSelectedCategories([...CATEGORY_KEYS]);
     setMaxPrice(500);
     setSelectedSize(null);
     setSelectedColor(null);
@@ -97,7 +95,7 @@ function ShopContent({
   };
 
   const filteredProducts = useMemo(() => {
-    let list = PRODUCTS.filter((p) => {
+    let list = products.filter((p) => {
       if (selectedCategories.length > 0 && !selectedCategories.includes(p.category)) {
         return false;
       }
@@ -139,7 +137,7 @@ function ShopContent({
     });
 
     return list;
-  }, [selectedCategories, maxPrice, selectedSize, selectedColor, sortMode, paramFilter, paramQuery]);
+  }, [products, selectedCategories, maxPrice, selectedSize, selectedColor, sortMode, paramFilter, paramQuery]);
 
   const totalPages = Math.max(1, Math.ceil(filteredProducts.length / ITEMS_PER_PAGE));
   const safePage = Math.min(page, totalPages);
@@ -149,7 +147,7 @@ function ShopContent({
   );
 
   const activeCategory = paramCategory
-    ? CATEGORIES.find((c) => c.key === paramCategory)
+    ? categories.find((c) => c.key === paramCategory)
     : undefined;
 
   const pageHeading = paramQuery.trim()
@@ -246,7 +244,7 @@ function ShopContent({
             {/* Category Filter */}
             <div className="flex flex-col gap-2.5">
               <h3 className="font-label text-xs font-semibold text-light-on-surface">Catégorie</h3>
-              {CATEGORIES.map((cat) => (
+              {categories.map((cat) => (
                 <label
                   key={cat.key}
                   className="flex items-center gap-2.5 font-body text-sm text-light-on-surface cursor-pointer"
@@ -258,7 +256,7 @@ function ShopContent({
                     className="rounded border-light-outline text-light-primary focus:ring-light-primary w-4 h-4"
                   />
                   <span>
-                    {lang === 'ar' ? cat.nameAr : cat.name} ({getCategoryCount(cat.key)})
+                    {lang === 'ar' ? cat.nameAr : cat.name} ({products.filter((p) => p.category === cat.key).length})
                   </span>
                 </label>
               ))}

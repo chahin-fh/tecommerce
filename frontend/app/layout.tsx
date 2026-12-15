@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { Poppins, Plus_Jakarta_Sans, Cairo, Source_Code_Pro } from 'next/font/google';
 import './globals.css';
 import { StoreProvider } from '@/components/StoreProvider';
+import { getCatalog } from '@/lib/catalog';
 
 const poppins = Poppins({
   subsets: ['latin'],
@@ -49,7 +50,9 @@ export const metadata: Metadata = {
   },
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const { products, categories } = await getCatalog();
+
   return (
     <html
       lang="fr"
@@ -58,7 +61,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       suppressHydrationWarning
     >
       <body className="bg-light-surface text-light-on-surface font-body antialiased selection:bg-accent selection:text-on-accent" suppressHydrationWarning>
-        <StoreProvider>{children}</StoreProvider>
+        <StoreProvider products={products} categories={categories}>
+          {children}
+        </StoreProvider>
       </body>
     </html>
   );

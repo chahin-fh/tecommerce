@@ -2,7 +2,7 @@ export type Lang = 'fr' | 'ar';
 
 export const TRANSLATIONS = {
   fr: {
-    announcement: 'Livraison gratuite dès 150 TND | Paiement à la livraison',
+    announcement: 'Livraison 24–48h partout en Tunisie | Paiement à la livraison',
     categories: 'Catégories',
     bestSellers: 'Meilleures ventes',
     newArrivals: 'Nouveautés',
@@ -40,7 +40,7 @@ export const TRANSLATIONS = {
     emptyCart: 'Votre panier est vide',
   },
   ar: {
-    announcement: 'توصيل مجاني ابتداءً من 150 دينار | الدفع عند الاستلام',
+    announcement: 'التوصيل خلال 24–48 ساعة في كامل تونس | الدفع عند الاستلام',
     categories: 'التصنيفات',
     bestSellers: 'الأكثر مبيعاً',
     newArrivals: 'وصلنا حديثاً',

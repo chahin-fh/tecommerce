@@ -1,15 +1,42 @@
 'use client';
 
-import React, { createContext, useContext, useEffect, useState, useCallback, useMemo } from 'react';
+import React, {
+  createContext,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+  useCallback,
+  useMemo,
+} from 'react';
 import {
-  FREE_SHIPPING_THRESHOLD,
   STANDARD_SHIPPING_FEE,
-  getProductById,
+  findVariantId,
+  type CategoryInfo,
+  type Product,
 } from '@/lib/products';
+import {
+  addLineItem,
+  addShippingMethod,
+  applyPromotion,
+  completeCart,
+  createCart,
+  createPaymentCollection,
+  createPaymentSession,
+  fetchRegions,
+  getCart,
+  listShippingOptions,
+  removeLineItem,
+  updateCart,
+  updateLineItem,
+  type MedusaCart,
+} from '@/lib/medusa';
 import { TRANSLATIONS, type Lang } from '@/lib/i18n';
 
 export interface CartItem {
   productId: string;
+  variantId: string;
+  lineId?: string;
   slug: string;
   name: string;
   price: number;
@@ -35,25 +62,43 @@ export interface OrderRecord {
   status: 'Confirmée' | 'En préparation' | 'En livraison' | 'Livrée';
 }
 
-export type InfoModalType = 'shipping' | 'returns' | 'whatsapp' | 'instagram' | null;
+export type InfoModalType = 'shipping' | 'return' | 'returns' | 'whatsapp' | 'instagram' | null;
+
+export interface PlaceOrderInput {
+  customerName: string;
+  phone: string;
+  governorate: string;
+  city: string;
+  address: string;
+  paymentMethod: 'cod' | 'konnect';
+}
 
 interface StoreContextValue {
   lang: Lang;
   setLang: (lang: Lang) => void;
   t: (typeof TRANSLATIONS)['fr'] | (typeof TRANSLATIONS)['ar'];
+  products: Product[];
+  categories: CategoryInfo[];
+  getProductById: (id: string) => Product | undefined;
   cart: CartItem[];
   cartCount: number;
   cartSubtotal: number;
+  discountTotal: number;
   shippingFee: number;
-  addToCart: (item: Omit<CartItem, 'quantity'>, quantity?: number) => void;
-  updateCartQuantity: (index: number, delta: number) => void;
-  removeFromCart: (index: number) => void;
+  appliedPromo: string | null;
+  addToCart: (
+    item: Omit<CartItem, 'quantity' | 'lineId' | 'variantId'> & { variantId?: string },
+    quantity?: number
+  ) => Promise<void>;
+  updateCartQuantity: (index: number, delta: number) => Promise<void>;
+  removeFromCart: (index: number) => Promise<void>;
+  applyPromoCode: (code: string) => Promise<{ ok: boolean; message?: string }>;
   clearCart: () => void;
   wishlist: string[];
   toggleWishlist: (productId: string) => void;
   isInWishlist: (productId: string) => boolean;
   orders: OrderRecord[];
-  placeOrder: (order: Omit<OrderRecord, 'id' | 'createdAt' | 'status'>) => OrderRecord;
+  placeOrder: (order: PlaceOrderInput) => Promise<OrderRecord>;
   isCartOpen: boolean;
   setCartOpen: (open: boolean) => void;
   isWishlistOpen: boolean;
@@ -66,63 +111,50 @@ interface StoreContextValue {
   showToast: (msg: string) => void;
 }
 
-const DEFAULT_CART: CartItem[] = [
-  {
-    productId: 'prod-hoodie-480',
-    slug: 'hoodie-heavyweight-480g',
-    name: 'Hoodie Heavyweight 480g',
-    price: 149,
-    size: 'L',
-    color: 'Noir Charbon',
-    quantity: 1,
-  },
-  {
-    productId: 'prod-serum-vitc',
-    slug: 'serum-eclat-vitamine-c-15',
-    name: 'Sérum Éclat Vitamine C 15%',
-    price: 79,
-    size: '30 ml',
-    color: 'Ambre Pur',
-    quantity: 1,
-  },
-];
-
-const DEFAULT_ORDERS: OrderRecord[] = [
-  {
-    id: 'KZ-8410',
-    createdAt: '12 Déc 2026',
-    customerName: 'Amine Ben Ali',
-    phone: '52 123 456',
-    governorate: 'Tunis',
-    city: 'La Marsa',
-    address: '14 Rue Habib Bourguiba',
-    paymentMethod: 'cod',
-    items: [
-      {
-        productId: 'prod-casque-anc',
-        slug: 'casque-studio-anc-pro',
-        name: 'Casque Studio ANC Pro',
-        price: 329,
-        size: 'Unique',
-        color: 'Noir Charbon',
-        quantity: 1,
-      },
-    ],
-    subtotal: 329,
-    discount: 0,
-    shippingFee: 0,
-    total: 329,
-    status: 'En livraison',
-  },
-];
+const CART_ID_KEY = 'tecommerce_cart_id_v2';
+const WISHLIST_KEY = 'tecommerce_wishlist_v2';
+const ORDERS_KEY = 'tecommerce_orders_v2';
+const LANG_KEY = 'tecommerce_lang_v1';
 
 const StoreContext = createContext<StoreContextValue | null>(null);
 
-export function StoreProvider({ children }: { children: React.ReactNode }) {
+function mapCartItems(cart: MedusaCart, products: Product[]): CartItem[] {
+  return (cart.items ?? []).map((item) => {
+    const product = products.find((p) =>
+      p.variants.some((variant) => variant.id === item.variant_id)
+    );
+    const variant = product?.variants.find((v) => v.id === item.variant_id);
+    return {
+      productId: product?.id ?? item.variant_id ?? '',
+      variantId: item.variant_id ?? '',
+      lineId: item.id,
+      slug: product?.slug ?? item.product_handle ?? '',
+      name: product?.name ?? item.product_title,
+      price: item.unit_price,
+      size: variant?.size ?? item.variant_title ?? '',
+      color: variant?.color ?? '',
+      quantity: item.quantity,
+    };
+  });
+}
+
+export function StoreProvider({
+  children,
+  products,
+  categories,
+}: {
+  children: React.ReactNode;
+  products: Product[];
+  categories: CategoryInfo[];
+}) {
   const [lang, setLangState] = useState<Lang>('fr');
-  const [cart, setCart] = useState<CartItem[]>(DEFAULT_CART);
-  const [wishlist, setWishlist] = useState<string[]>(['prod-hoodie-480']);
-  const [orders, setOrders] = useState<OrderRecord[]>(DEFAULT_ORDERS);
+  const [cart, setCart] = useState<CartItem[]>([]);
+  const [cartId, setCartId] = useState<string | null>(null);
+  const [discountTotal, setDiscountTotal] = useState(0);
+  const [cartShippingTotal, setCartShippingTotal] = useState(0);
+  const [appliedPromo, setAppliedPromo] = useState<string | null>(null);
+  const [wishlist, setWishlist] = useState<string[]>([]);
+  const [orders, setOrders] = useState<OrderRecord[]>([]);
   const [hydrated, setHydrated] = useState(false);
 
   const [isCartOpen, setCartOpen] = useState(false);
@@ -131,46 +163,69 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [infoModal, setInfoModal] = useState<InfoModalType>(null);
   const [toast, setToast] = useState<string | null>(null);
 
+  const showToast = useCallback((msg: string) => {
+    setToast(msg);
+  }, []);
+
+  const applyCartState = useCallback(
+    (medusaCart: MedusaCart) => {
+      setCartId(medusaCart.id);
+      try {
+        localStorage.setItem(CART_ID_KEY, medusaCart.id);
+      } catch {
+        // Ignore storage write errors
+      }
+      setCart(mapCartItems(medusaCart, products));
+      setDiscountTotal(medusaCart.discount_total ?? 0);
+      setCartShippingTotal(medusaCart.shipping_total ?? 0);
+      const promotionCode = medusaCart.promotions?.[0]?.code;
+      setAppliedPromo(promotionCode ?? null);
+    },
+    [products]
+  );
+
   useEffect(() => {
     let cancelled = false;
-    Promise.resolve().then(() => {
+    Promise.resolve().then(async () => {
       if (cancelled) return;
       try {
-        const savedCart = localStorage.getItem('tecommerce_cart_v1');
-        if (savedCart) setCart(JSON.parse(savedCart));
-        const savedWish = localStorage.getItem('tecommerce_wishlist_v1');
+        const savedWish = localStorage.getItem(WISHLIST_KEY);
         if (savedWish) setWishlist(JSON.parse(savedWish));
-        const savedOrders = localStorage.getItem('tecommerce_orders_v1');
+        const savedOrders = localStorage.getItem(ORDERS_KEY);
         if (savedOrders) setOrders(JSON.parse(savedOrders));
-        const savedLang = localStorage.getItem('tecommerce_lang_v1');
+        const savedLang = localStorage.getItem(LANG_KEY);
         if (savedLang === 'ar' || savedLang === 'fr') {
           setLangState(savedLang);
           document.documentElement.setAttribute('lang', savedLang);
           document.documentElement.setAttribute('dir', savedLang === 'ar' ? 'rtl' : 'ltr');
         }
+        const savedCartId = localStorage.getItem(CART_ID_KEY);
+        if (savedCartId) {
+          try {
+            const medusaCart = await getCart(savedCartId);
+            if (!cancelled) applyCartState(medusaCart);
+          } catch {
+            try {
+              localStorage.removeItem(CART_ID_KEY);
+            } catch {
+              // Ignore
+            }
+          }
+        }
       } catch {
         // Ignore storage read errors
       }
-      setHydrated(true);
+      if (!cancelled) setHydrated(true);
     });
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [applyCartState]);
 
   useEffect(() => {
     if (!hydrated) return;
     try {
-      localStorage.setItem('tecommerce_cart_v1', JSON.stringify(cart));
-    } catch {
-      // Ignore
-    }
-  }, [cart, hydrated]);
-
-  useEffect(() => {
-    if (!hydrated) return;
-    try {
-      localStorage.setItem('tecommerce_wishlist_v1', JSON.stringify(wishlist));
+      localStorage.setItem(WISHLIST_KEY, JSON.stringify(wishlist));
     } catch {
       // Ignore
     }
@@ -179,15 +234,11 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (!hydrated) return;
     try {
-      localStorage.setItem('tecommerce_orders_v1', JSON.stringify(orders));
+      localStorage.setItem(ORDERS_KEY, JSON.stringify(orders));
     } catch {
       // Ignore
     }
   }, [orders, hydrated]);
-
-  const showToast = useCallback((msg: string) => {
-    setToast(msg);
-  }, []);
 
   useEffect(() => {
     if (!toast) return;
@@ -200,61 +251,131 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     document.documentElement.setAttribute('lang', nextLang);
     document.documentElement.setAttribute('dir', nextLang === 'ar' ? 'rtl' : 'ltr');
     try {
-      localStorage.setItem('tecommerce_lang_v1', nextLang);
+      localStorage.setItem(LANG_KEY, nextLang);
     } catch {
       // Ignore
     }
   }, []);
 
-  const addToCart = useCallback(
-    (item: Omit<CartItem, 'quantity'>, quantity = 1) => {
-      const stock = getProductById(item.productId)?.stockCount;
-      setCart((prev) => {
-        const idx = prev.findIndex(
-          (i) => i.productId === item.productId && i.size === item.size && i.color === item.color
-        );
-        if (idx > -1) {
-          const nextQuantity = Math.min(
-            stock ?? Number.POSITIVE_INFINITY,
-            prev[idx].quantity + quantity
-          );
-          if (nextQuantity === prev[idx].quantity) return prev;
-          const next = [...prev];
-          next[idx] = { ...next[idx], quantity: nextQuantity };
-          return next;
-        }
-        return [
-          ...prev,
-          { ...item, quantity: Math.max(1, Math.min(stock ?? Number.POSITIVE_INFINITY, quantity)) },
-        ];
-      });
-      showToast(`${item.name} ajouté au panier`);
-    },
-    [showToast]
+  const getProductById = useCallback(
+    (id: string) => products.find((p) => p.id === id),
+    [products]
   );
 
-  const updateCartQuantity = useCallback((index: number, delta: number) => {
-    setCart((prev) =>
-      prev
-        .map((item, idx) => {
-          if (idx !== index) return item;
-          const stock = getProductById(item.productId)?.stockCount;
-          const nextQuantity = Math.min(
-            stock ?? Number.POSITIVE_INFINITY,
-            item.quantity + delta
-          );
-          return { ...item, quantity: nextQuantity };
-        })
-        .filter((item) => item.quantity > 0)
-    );
-  }, []);
+  const cartIdPromiseRef = useRef<Promise<string> | null>(null);
 
-  const removeFromCart = useCallback((index: number) => {
-    setCart((prev) => prev.filter((_, idx) => idx !== index));
-  }, []);
+  const ensureCart = useCallback(async (): Promise<string> => {
+    if (cartId) return cartId;
+    // Prevent concurrent calls (e.g. double-click) from creating two carts.
+    if (!cartIdPromiseRef.current) {
+      cartIdPromiseRef.current = (async () => {
+        const regions = await fetchRegions();
+        const region = regions.find((r) => r.currency_code === 'tnd') ?? regions[0];
+        if (!region) throw new Error('Aucune région de vente configurée.');
+        const created = await createCart(region.id);
+        applyCartState(created);
+        return created.id;
+      })().finally(() => {
+        cartIdPromiseRef.current = null;
+      });
+    }
+    return cartIdPromiseRef.current;
+  }, [cartId, applyCartState]);
+
+  const addToCart = useCallback(
+    async (
+      item: Omit<CartItem, 'quantity' | 'lineId' | 'variantId'> & { variantId?: string },
+      quantity = 1
+    ) => {
+      try {
+        const product = getProductById(item.productId);
+        const variantId =
+          item.variantId ??
+          (product ? findVariantId(product, item.size, item.color) : undefined);
+        if (!variantId) {
+          throw new Error('Variante produit introuvable.');
+        }
+        const id = await ensureCart();
+        const updated = await addLineItem(id, variantId, quantity);
+        applyCartState(updated);
+      } catch (error) {
+        showToast(
+          error instanceof Error ? error.message : 'Impossible d’ajouter au panier.'
+        );
+      }
+    },
+    [applyCartState, ensureCart, getProductById, showToast]
+  );
+
+  const removeFromCart = useCallback(
+    async (index: number) => {
+      const item = cart[index];
+      if (!item || !cartId || !item.lineId) return;
+      try {
+        const updated = await removeLineItem(cartId, item.lineId);
+        applyCartState(updated);
+      } catch (error) {
+        showToast(
+          error instanceof Error ? error.message : 'Impossible de retirer l’article.'
+        );
+      }
+    },
+    [applyCartState, cart, cartId, showToast]
+  );
+
+  const updateCartQuantity = useCallback(
+    async (index: number, delta: number) => {
+      const item = cart[index];
+      if (!item || !cartId || !item.lineId) return;
+      const nextQuantity = item.quantity + delta;
+      if (nextQuantity <= 0) {
+        await removeFromCart(index);
+        return;
+      }
+      try {
+        const updated = await updateLineItem(cartId, item.lineId, nextQuantity);
+        applyCartState(updated);
+      } catch (error) {
+        showToast(
+          error instanceof Error ? error.message : 'Impossible de modifier la quantité.'
+        );
+      }
+    },
+    [applyCartState, cart, cartId, removeFromCart, showToast]
+  );
+
+  const applyPromoCode = useCallback(
+    async (code: string): Promise<{ ok: boolean; message?: string }> => {
+      try {
+        const id = await ensureCart();
+        const updated = await applyPromotion(id, code.trim().toUpperCase());
+        applyCartState(updated);
+        setAppliedPromo(code.trim().toUpperCase());
+        return { ok: true };
+      } catch (error) {
+        return {
+          ok: false,
+          message:
+            error instanceof Error
+              ? error.message
+              : 'Code promo invalide.',
+        };
+      }
+    },
+    [applyCartState, ensureCart]
+  );
 
   const clearCart = useCallback(() => {
     setCart([]);
+    setCartId(null);
+    setDiscountTotal(0);
+    setCartShippingTotal(0);
+    setAppliedPromo(null);
+    try {
+      localStorage.removeItem(CART_ID_KEY);
+    } catch {
+      // Ignore
+    }
   }, []);
 
   const toggleWishlist = useCallback(
@@ -270,37 +391,112 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     [wishlist, showToast]
   );
 
-  const isInWishlist = useCallback((productId: string) => wishlist.includes(productId), [wishlist]);
-
-  const placeOrder = useCallback(
-    (orderData: Omit<OrderRecord, 'id' | 'createdAt' | 'status'>): OrderRecord => {
-      const randomNum = 8500 + Math.floor(Math.random() * 1400);
-      const newOrder: OrderRecord = {
-        ...orderData,
-        id: `KZ-${randomNum}`,
-        createdAt: new Date().toLocaleDateString('fr-FR', {
-          day: 'numeric',
-          month: 'short',
-          year: 'numeric',
-        }),
-        status: 'Confirmée',
-      };
-      setOrders((prev) => [newOrder, ...prev]);
-      setCart([]);
-      return newOrder;
-    },
-    []
+  const isInWishlist = useCallback(
+    (productId: string) => wishlist.includes(productId),
+    [wishlist]
   );
 
-  const cartCount = useMemo(() => cart.reduce((sum, item) => sum + item.quantity, 0), [cart]);
+  const cartCount = useMemo(
+    () => cart.reduce((sum, item) => sum + item.quantity, 0),
+    [cart]
+  );
+
   const cartSubtotal = useMemo(
     () => cart.reduce((sum, item) => sum + item.price * item.quantity, 0),
     [cart]
   );
+
   const shippingFee = useMemo(() => {
     if (cartSubtotal === 0) return 0;
-    return cartSubtotal >= FREE_SHIPPING_THRESHOLD ? 0 : STANDARD_SHIPPING_FEE;
-  }, [cartSubtotal]);
+    return cartShippingTotal > 0 ? cartShippingTotal : STANDARD_SHIPPING_FEE;
+  }, [cartSubtotal, cartShippingTotal]);
+
+  const placeOrder = useCallback(
+    async (input: PlaceOrderInput): Promise<OrderRecord> => {
+      const id = await ensureCart();
+      const [firstName, ...restName] = input.customerName.trim().split(' ');
+      const lastName = restName.join(' ') || firstName;
+      const addressData = {
+        first_name: firstName,
+        last_name: lastName,
+        address_1: input.address,
+        city: input.city,
+        province: input.governorate,
+        country_code: 'tn',
+        phone: input.phone,
+      };
+
+      await updateCart(id, {
+        email: `client-${input.phone.replace(/\s+/g, '')}@tecommerce.tn`,
+        shipping_address: addressData,
+        billing_address: addressData,
+        metadata: {
+          payment_method: input.paymentMethod,
+          customer_name: input.customerName,
+          phone: input.phone,
+        },
+      });
+
+      const shippingOptions = await listShippingOptions(id);
+      const standard =
+        shippingOptions.find(
+          (option) =>
+            option.type?.code === 'standard' ||
+            option.name.toLowerCase().includes('standard')
+        ) ?? shippingOptions[0];
+
+      if (!standard) {
+        throw new Error('Aucune option de livraison disponible.');
+      }
+
+      await addShippingMethod(id, standard.id);
+
+      const regions = await fetchRegions();
+      const providerId =
+        regions.flatMap((r) => r.payment_providers ?? [])[0]?.id ??
+        'pp_system_default';
+
+      const paymentCollection = await createPaymentCollection(id);
+      await createPaymentSession(paymentCollection.id, providerId);
+      const order = await completeCart(id);
+
+      const currentItems = cart;
+      const now = new Date().toLocaleDateString('fr-FR', {
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric',
+      });
+
+      const record: OrderRecord = {
+        id: order.display_id ? String(order.display_id) : order.id,
+        createdAt: now,
+        customerName: input.customerName,
+        phone: input.phone,
+        governorate: input.governorate,
+        city: input.city,
+        address: input.address,
+        paymentMethod: input.paymentMethod,
+        items: currentItems,
+        subtotal: cartSubtotal,
+        discount: order.discount_total ?? discountTotal,
+        shippingFee: order.shipping_total ?? shippingFee,
+        total: order.total,
+        status: 'Confirmée',
+      };
+
+      setOrders((prev) => [record, ...prev]);
+      clearCart();
+      return record;
+    },
+    [
+      cart,
+      cartSubtotal,
+      clearCart,
+      discountTotal,
+      ensureCart,
+      shippingFee,
+    ]
+  );
 
   const t = TRANSLATIONS[lang];
 
@@ -309,13 +505,19 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       lang,
       setLang,
       t,
+      products,
+      categories,
+      getProductById,
       cart,
       cartCount,
       cartSubtotal,
+      discountTotal,
       shippingFee,
+      appliedPromo,
       addToCart,
       updateCartQuantity,
       removeFromCart,
+      applyPromoCode,
       clearCart,
       wishlist,
       toggleWishlist,
@@ -337,13 +539,19 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       lang,
       setLang,
       t,
+      products,
+      categories,
+      getProductById,
       cart,
       cartCount,
       cartSubtotal,
+      discountTotal,
       shippingFee,
+      appliedPromo,
       addToCart,
       updateCartQuantity,
       removeFromCart,
+      applyPromoCode,
       clearCart,
       wishlist,
       toggleWishlist,

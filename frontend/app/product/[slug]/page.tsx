@@ -1,10 +1,6 @@
 import { notFound } from 'next/navigation';
-import { PRODUCTS, getProductBySlug } from '@/lib/products';
+import { getProductBySlug } from '@/lib/catalog';
 import { ProductDetailClient } from '@/components/ProductDetailClient';
-
-export function generateStaticParams() {
-  return PRODUCTS.map((p) => ({ slug: p.slug }));
-}
 
 export default async function ProductDetailPage({
   params,
@@ -12,7 +8,7 @@ export default async function ProductDetailPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const product = getProductBySlug(slug);
+  const product = await getProductBySlug(slug);
 
   if (!product) {
     notFound();

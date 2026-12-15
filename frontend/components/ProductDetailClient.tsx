@@ -18,7 +18,7 @@ import {
   Heart,
 } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
-import { type Product, PRODUCTS, formatTnd } from '@/lib/products';
+import { type Product, findVariantId, formatTnd } from '@/lib/products';
 import { useStore } from './StoreProvider';
 import { StoreShell } from './StoreShell';
 import { ProductCard } from './ProductCard';
@@ -28,7 +28,7 @@ interface ProductDetailClientProps {
 }
 
 export function ProductDetailClient({ product }: ProductDetailClientProps) {
-  const { lang, t, addToCart, toggleWishlist, isInWishlist, showToast } = useStore();
+  const { lang, t, addToCart, toggleWishlist, isInWishlist, showToast, products } = useStore();
 
   const [activeImageIndex, setActiveImageIndex] = useState(0);
   const [zoomed, setZoomed] = useState(false);
@@ -47,8 +47,8 @@ export function ProductDetailClient({ product }: ProductDetailClientProps) {
 
   // Same-category products first, then the rest as a fallback.
   const relatedProducts = [
-    ...PRODUCTS.filter((p) => p.id !== product.id && p.category === product.category),
-    ...PRODUCTS.filter((p) => p.id !== product.id && p.category !== product.category),
+    ...products.filter((p) => p.id !== product.id && p.category === product.category),
+    ...products.filter((p) => p.id !== product.id && p.category !== product.category),
   ].slice(0, 4);
 
   const hasSizeGuide =
@@ -58,6 +58,7 @@ export function ProductDetailClient({ product }: ProductDetailClientProps) {
     addToCart(
       {
         productId: product.id,
+        variantId: findVariantId(product, selectedSize, selectedColor.name),
         slug: product.slug,
         name: product.name,
         price: product.price,
@@ -103,16 +104,18 @@ export function ProductDetailClient({ product }: ProductDetailClientProps) {
               onClick={() => setZoomed((z) => !z)}
               className="group relative aspect-square rounded-2xl bg-light-surface-container-low overflow-hidden border border-light-outline-variant cursor-zoom-in"
             >
-              <Image
-                src={mainImage}
-                alt={product.gallery[activeImageIndex]?.alt ?? product.name}
-                fill
-                priority
-                sizes="(max-width: 1024px) 100vw, 58vw"
-                className={`object-cover transition-transform duration-300 ${
-                  zoomed ? 'scale-125 cursor-zoom-out' : 'group-hover:scale-105'
-                }`}
-              />
+              {mainImage && (
+                <Image
+                  src={mainImage}
+                  alt={product.gallery[activeImageIndex]?.alt ?? product.name}
+                  fill
+                  priority
+                  sizes="(max-width: 1024px) 100vw, 58vw"
+                  className={`object-cover transition-transform duration-300 ${
+                    zoomed ? 'scale-125 cursor-zoom-out' : 'group-hover:scale-105'
+                  }`}
+                />
+              )}
               {product.badge && (
                 <span className="absolute top-4 left-4 inline-flex items-center px-3 py-1 rounded-md bg-accent text-on-accent font-label text-xs font-semibold">
                   {lang === 'ar' ? product.badge.textAr : product.badge.text}
@@ -150,13 +153,15 @@ export function ProductDetailClient({ product }: ProductDetailClientProps) {
                       : 'border border-light-outline-variant hover:border-light-primary'
                   }`}
                 >
-                  <Image
-                    src={thumb.src}
-                    alt={thumb.alt}
-                    fill
-                    sizes="(max-width: 1024px) 25vw, 15vw"
-                    className="object-cover"
-                  />
+                  {thumb.src && (
+                    <Image
+                      src={thumb.src}
+                      alt={thumb.alt}
+                      fill
+                      sizes="(max-width: 1024px) 25vw, 15vw"
+                      className="object-cover"
+                    />
+                  )}
                 </button>
               ))}
             </div>
@@ -270,7 +275,7 @@ export function ProductDetailClient({ product }: ProductDetailClientProps) {
                   </span>
                   <button
                     type="button"
-                    onClick={() => setQuantity((q) => Math.min(product.stockCount, q + 1))}
+                    onClick={() => setQuantity((q) => Math.min(Math.max(1, product.stockCount), q + 1))}
                     aria-label="Augmenter"
                     className="w-11 h-12 flex items-center justify-center hover:bg-light-surface-container-low cursor-pointer rounded-r-xl"
                   >

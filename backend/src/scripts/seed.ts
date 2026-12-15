@@ -124,6 +124,7 @@ function buildProductInput(
     metadata: {
       title_ar: product.title_ar,
       category: product.category,
+      stock_count: product.stock,
       original_price: product.original_price ?? null,
       specs: product.specs,
       review_note: product.review_note,
@@ -157,14 +158,21 @@ export default async function seedStoreData({ container }: ExecArgs) {
   });
 
   if (!defaultSalesChannel.length) {
-    const { result: salesChannelResult } = await createSalesChannelsWorkflow(
-      container
-    ).run({
-      input: {
-        salesChannelsData: [{ name: "Boutique en ligne" }],
-      },
-    });
-    defaultSalesChannel = salesChannelResult;
+    // Reuse the sales channel Medusa creates by default so the publishable
+    // API key is linked to exactly one sales channel.
+    const existingChannels = await salesChannelModuleService.listSalesChannels();
+    if (existingChannels.length) {
+      defaultSalesChannel = [existingChannels[0]];
+    } else {
+      const { result: salesChannelResult } = await createSalesChannelsWorkflow(
+        container
+      ).run({
+        input: {
+          salesChannelsData: [{ name: "Boutique en ligne" }],
+        },
+      });
+      defaultSalesChannel = salesChannelResult;
+    }
   }
 
   await updateStoreCurrencies(container).run({
@@ -272,8 +280,8 @@ export default async function seedStoreData({ container }: ExecArgs) {
   });
 
   const shippingRule = [
-    { attribute: "enabled_in_store", value: "true", operator: "eq" },
-    { attribute: "is_return", value: "false", operator: "eq" },
+    { attribute: "enabled_in_store", value: "true", operator: "eq" as const },
+    { attribute: "is_return", value: "false", operator: "eq" as const },
   ];
 
   await createShippingOptionsWorkflow(container).run({
@@ -324,11 +332,12 @@ export default async function seedStoreData({ container }: ExecArgs) {
   logger.info("Seeding publishable API key data...");
   const { data: existingKeys } = await query.graph({
     entity: "api_key",
-    fields: ["id"],
+    fields: ["id", "token"],
     filters: { type: "publishable" },
   });
 
-  let publishableApiKey: { id: string } | null = existingKeys?.[0] ?? null;
+  let publishableApiKey: { id: string; token?: string } | null =
+    existingKeys?.[0] ?? null;
 
   if (!publishableApiKey) {
     const {
@@ -340,14 +349,16 @@ export default async function seedStoreData({ container }: ExecArgs) {
         ],
       },
     });
-    publishableApiKey = createdKey as { id: string };
+    publishableApiKey = createdKey as { id: string; token?: string };
   }
 
   await linkSalesChannelsToApiKeyWorkflow(container).run({
     input: { id: publishableApiKey.id, add: [defaultSalesChannel[0].id] },
   });
   logger.info(
-    `Finished seeding publishable API key data. Key: ${publishableApiKey.id}`
+    `Finished seeding publishable API key data. ID: ${publishableApiKey.id} Token: ${
+      publishableApiKey.token ?? "(run: select token from api_key)"
+    }`
   );
 
   logger.info("Seeding product categories...");

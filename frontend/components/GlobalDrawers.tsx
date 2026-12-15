@@ -18,12 +18,7 @@ import {
   CheckCircle2,
   Search,
 } from 'lucide-react';
-import {
-  PRODUCTS,
-  formatTnd,
-  getProductById,
-  FREE_SHIPPING_THRESHOLD,
-} from '@/lib/products';
+import { findVariantId, formatTnd } from '@/lib/products';
 import { useStore } from './StoreProvider';
 
 export function GlobalDrawers() {
@@ -32,7 +27,10 @@ export function GlobalDrawers() {
     t,
     cart,
     cartSubtotal,
+    discountTotal,
     shippingFee,
+    products,
+    getProductById,
     updateCartQuantity,
     removeFromCart,
     wishlist,
@@ -62,8 +60,6 @@ export function GlobalDrawers() {
   const searchedOrder = trackCode.trim()
     ? orders.find((o) => o.id.toLowerCase() === trackCode.trim().toLowerCase().replace('#', ''))
     : null;
-
-  const remainingForFree = Math.max(0, FREE_SHIPPING_THRESHOLD - cartSubtotal);
 
   return (
     <>
@@ -118,20 +114,6 @@ export function GlobalDrawers() {
                 </button>
               </div>
 
-              {cart.length > 0 && (
-                <div className="px-6 py-3 bg-light-surface-container-low border-b border-light-outline-variant text-xs font-body text-light-on-surface-variant">
-                  {remainingForFree === 0 ? (
-                    <span className="text-success font-semibold">
-                      Livraison gratuite débloquée (≥ 150 TND)
-                    </span>
-                  ) : (
-                    <span>
-                      Plus que <strong className="text-light-on-surface">{formatTnd(remainingForFree)}</strong> pour la livraison gratuite
-                    </span>
-                  )}
-                </div>
-              )}
-
               <div className="flex-1 overflow-y-auto p-6 flex flex-col gap-4">
                 {cart.length === 0 ? (
                   <div className="flex-1 flex flex-col items-center justify-center text-center gap-4 py-12">
@@ -167,7 +149,7 @@ export function GlobalDrawers() {
                           onClick={() => setCartOpen(false)}
                           className="w-16 h-16 rounded-xl overflow-hidden bg-light-surface-container-low shrink-0"
                         >
-                          {product && (
+                          {product?.image && (
                             <Image
                               src={product.image}
                               alt={item.name}
@@ -234,7 +216,7 @@ export function GlobalDrawers() {
                   <div className="flex items-center justify-between">
                     <span className="font-body text-sm text-light-on-surface-variant">{t.shipping}</span>
                     <span className="font-label text-xs font-semibold text-success">
-                      {shippingFee === 0 ? t.freeShipping : formatTnd(shippingFee)}
+                      {formatTnd(shippingFee)}
                     </span>
                   </div>
                   <div className="flex items-center justify-between">
@@ -242,7 +224,7 @@ export function GlobalDrawers() {
                       {t.total}
                     </span>
                     <span className="font-headline text-2xl font-semibold text-light-on-surface tabular-nums">
-                      {formatTnd(cartSubtotal + shippingFee)}
+                      {formatTnd(Math.max(0, cartSubtotal - discountTotal) + shippingFee)}
                     </span>
                   </div>
                   <Link
@@ -312,13 +294,15 @@ export function GlobalDrawers() {
                         onClick={() => setWishlistOpen(false)}
                         className="w-16 h-16 rounded-xl overflow-hidden bg-light-surface-container-low shrink-0"
                       >
-                        <Image
-                          src={product.image}
-                          alt={product.name}
-                          width={64}
-                          height={64}
-                          className="w-full h-full object-cover"
-                        />
+                        {product.image && (
+                          <Image
+                            src={product.image}
+                            alt={product.name}
+                            width={64}
+                            height={64}
+                            className="w-full h-full object-cover"
+                          />
+                        )}
                       </Link>
                       <div className="flex-1 min-w-0">
                         <Link
@@ -337,11 +321,16 @@ export function GlobalDrawers() {
                             onClick={() =>
                               addToCart({
                                 productId: product.id,
+                                variantId: findVariantId(
+                                  product,
+                                  product.defaultSize,
+                                  product.colors[0]?.name ?? ''
+                                ),
                                 slug: product.slug,
                                 name: product.name,
                                 price: product.price,
                                 size: product.defaultSize,
-                                color: product.colors[0].name,
+                                color: product.colors[0]?.name ?? '',
                               })
                             }
                             className="px-3 py-1.5 rounded-lg bg-light-primary text-light-on-primary font-label text-xs font-semibold hover:bg-light-primary-container cursor-pointer"
@@ -591,20 +580,22 @@ export function GlobalDrawers() {
                     <strong className="text-light-on-surface">@tecommerce.tn</strong>.
                   </p>
                   <div className="grid grid-cols-2 gap-3">
-                    {PRODUCTS.slice(0, 4).map((p) => (
+                    {products.slice(0, 4).map((p) => (
                       <Link
                         key={p.id}
                         href={`/product/${p.slug}`}
                         onClick={() => setInfoModal(null)}
                         className="group relative aspect-square rounded-xl overflow-hidden bg-light-surface-container-low"
                       >
-                        <Image
-                          src={p.image}
-                          alt={p.name}
-                          fill
-                          sizes="(max-width: 640px) 45vw, 200px"
-                          className="object-cover group-hover:scale-105 transition-transform"
-                        />
+                        {p.image && (
+                          <Image
+                            src={p.image}
+                            alt={p.name}
+                            fill
+                            sizes="(max-width: 640px) 45vw, 200px"
+                            className="object-cover group-hover:scale-105 transition-transform"
+                          />
+                        )}
                       </Link>
                     ))}
                   </div>

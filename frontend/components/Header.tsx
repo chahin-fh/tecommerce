@@ -15,8 +15,6 @@ import {
   X,
 } from "lucide-react";
 import {
-  CATEGORIES,
-  PRODUCTS,
   formatTnd,
   normalizeSearch,
 } from "@/lib/products";
@@ -31,6 +29,8 @@ export function Header() {
     setCartOpen,
     setWishlistOpen,
     setAccountOpen,
+    products,
+    categories,
   } = useStore();
   const [searchQuery, setSearchQuery] = useState("");
   const [searchFocused, setSearchFocused] = useState(false);
@@ -51,9 +51,16 @@ export function Header() {
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
+  // Close menus after navigation.
+  useEffect(() => {
+    setMobileMenuOpen(false);
+    setMegaMenuOpen(false);
+    setSearchFocused(false);
+  }, [pathname]);
+
   const searchResults =
     searchQuery.trim().length > 0
-      ? PRODUCTS.filter((p) => {
+      ? products.filter((p) => {
           const q = normalizeSearch(searchQuery);
           return (
             normalizeSearch(p.name).includes(q) ||
@@ -120,7 +127,7 @@ export function Header() {
 
               {megaMenuOpen && (
                 <div className="grid grid-cols-4 gap-4 absolute left-0 top-full w-[660px] bg-light-surface-container-lowest border border-light-outline-variant rounded-2xl p-6 shadow-lg z-50">
-                  {CATEGORIES.map((cat) => (
+                  {categories.map((cat) => (
                     <Link
                       key={cat.key}
                       href={`/shop?category=${cat.key}`}
@@ -200,13 +207,15 @@ export function Header() {
                       className="flex items-center gap-3 p-3 hover:bg-light-surface-container-low transition-colors"
                     >
                       <div className="w-11 h-11 rounded-lg overflow-hidden bg-light-surface-container-low shrink-0">
-                        <Image
-                          src={p.image}
-                          alt={p.name}
-                          width={44}
-                          height={44}
-                          className="w-full h-full object-cover"
-                        />
+                        {p.image && (
+                          <Image
+                            src={p.image}
+                            alt={p.name}
+                            width={44}
+                            height={44}
+                            className="w-full h-full object-cover"
+                          />
+                        )}
                       </div>
                       <div className="flex-1 min-w-0">
                         <p className="font-title text-sm font-semibold text-light-on-surface truncate">
@@ -333,7 +342,7 @@ export function Header() {
                   />
                 </form>
                 <div className="grid grid-cols-2 gap-2">
-                  {CATEGORIES.map((cat) => (
+                  {categories.map((cat) => (
                     <Link
                       key={cat.key}
                       href={`/shop?category=${cat.key}`}

@@ -12,12 +12,7 @@ import {
   Trash2,
   ShoppingBag,
 } from 'lucide-react';
-import {
-  TUNISIA_GOVERNORATES,
-  PROMO_CODES,
-  formatTnd,
-  getProductById,
-} from '@/lib/products';
+import { TUNISIA_GOVERNORATES, formatTnd } from '@/lib/products';
 import { useStore, type OrderRecord } from './StoreProvider';
 import { GlobalDrawers } from './GlobalDrawers';
 
@@ -25,7 +20,11 @@ export function CheckoutClient() {
   const {
     cart,
     cartSubtotal,
+    discountTotal,
     shippingFee,
+    appliedPromo,
+    applyPromoCode,
+    getProductById,
     updateCartQuantity,
     removeFromCart,
     placeOrder,
@@ -41,54 +40,54 @@ export function CheckoutClient() {
   const [paymentMethod, setPaymentMethod] = useState<'cod' | 'konnect'>('cod');
 
   const [promoInput, setPromoInput] = useState('');
-  const [appliedPromo, setAppliedPromo] = useState<string | null>(null);
   const [promoError, setPromoError] = useState<string | null>(null);
+  const [promoLoading, setPromoLoading] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
 
   const [confirmedOrder, setConfirmedOrder] = useState<OrderRecord | null>(null);
 
-  const promoObj = appliedPromo ? PROMO_CODES[appliedPromo] : null;
-  const discountAmount = promoObj
-    ? promoObj.type === 'percent'
-      ? Math.round((cartSubtotal * promoObj.value) / 100)
-      : Math.min(cartSubtotal, promoObj.value)
-    : 0;
-
+  const discountAmount = discountTotal;
   const finalTotal = Math.max(0, cartSubtotal - discountAmount + (cart.length > 0 ? shippingFee : 0));
 
-  const handleApplyPromo = () => {
+  const handleApplyPromo = async () => {
     const code = promoInput.trim().toUpperCase();
     if (!code) return;
-    if (PROMO_CODES[code]) {
-      setAppliedPromo(code);
+    setPromoLoading(true);
+    const result = await applyPromoCode(code);
+    setPromoLoading(false);
+    if (result.ok) {
       setPromoError(null);
       showToast(`Code promo ${code} appliqué`);
     } else {
-      setAppliedPromo(null);
-      setPromoError('Code invalide. Essayez TECOMMERCE10 ou TUNIS24.');
+      setPromoError(result.message ?? 'Code promo invalide.');
     }
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (cart.length === 0) {
       showToast('Votre panier est vide');
       return;
     }
-    const created = placeOrder({
-      customerName: fullName.trim(),
-      phone: phone.trim(),
-      governorate,
-      city: city.trim(),
-      address: address.trim(),
-      paymentMethod,
-      items: cart,
-      subtotal: cartSubtotal,
-      discount: discountAmount,
-      shippingFee,
-      total: finalTotal,
-    });
-    setConfirmedOrder(created);
-    showToast(`Commande #${created.id} confirmée !`);
+    setSubmitting(true);
+    try {
+      const created = await placeOrder({
+        customerName: fullName.trim(),
+        phone: phone.trim(),
+        governorate,
+        city: city.trim(),
+        address: address.trim(),
+        paymentMethod,
+      });
+      setConfirmedOrder(created);
+      showToast(`Commande #${created.id} confirmée !`);
+    } catch (error) {
+      showToast(
+        error instanceof Error ? error.message : 'Impossible de confirmer la commande.'
+      );
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -377,7 +376,7 @@ export function CheckoutClient() {
                         className="flex items-center gap-3.5"
                       >
                         <div className="w-16 h-16 rounded-xl overflow-hidden bg-light-surface-container-low shrink-0">
-                          {product && (
+                          {product?.image && (
                             <Image
                               src={product.image}
                               alt={item.name}
@@ -448,14 +447,15 @@ export function CheckoutClient() {
                   <button
                     type="button"
                     onClick={handleApplyPromo}
+                    disabled={promoLoading}
                     className="px-4 py-2.5 rounded-xl border border-light-outline-variant font-label text-xs font-semibold hover:bg-light-surface-container-low cursor-pointer whitespace-nowrap"
                   >
                     Appliquer
                   </button>
                 </div>
-                {promoObj && (
+                {appliedPromo && discountTotal > 0 && (
                   <p className="font-body text-xs text-success">
-                    Code appliqué : {promoObj.label}
+                    Code appliqué : {appliedPromo} (-{formatTnd(discountTotal)})
                   </p>
                 )}
                 {promoError && <p className="font-body text-xs text-light-error">{promoError}</p>}
@@ -495,10 +495,10 @@ export function CheckoutClient() {
 
               <button
                 type="submit"
-                disabled={cart.length === 0}
+                disabled={cart.length === 0 || submitting}
                 className="w-full py-3.5 rounded-xl bg-light-primary text-light-on-primary font-label text-sm font-semibold hover:bg-light-primary-container active:scale-[0.98] transition-all disabled:opacity-40 cursor-pointer"
               >
-                Confirmer la commande ({formatTnd(finalTotal)})
+                {submitting ? 'Traitement...' : `Confirmer la commande (${formatTnd(finalTotal)})`}
               </button>
 
               <p className="font-body text-xs text-light-on-surface-variant text-center">

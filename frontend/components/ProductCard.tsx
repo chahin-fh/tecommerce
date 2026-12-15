@@ -4,7 +4,7 @@ import React, { useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { Heart, ShoppingBag, Check } from 'lucide-react';
-import { type Product, formatTnd } from '@/lib/products';
+import { type Product, findVariantId, formatTnd } from '@/lib/products';
 import { useStore } from './StoreProvider';
 
 interface ProductCardProps {
@@ -21,13 +21,16 @@ export function ProductCard({ product, showWishlist = true }: ProductCardProps) 
   const handleAdd = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
+    const size = product.defaultSize;
+    const color = product.colors[0]?.name ?? '';
     addToCart({
       productId: product.id,
+      variantId: findVariantId(product, size, color),
       slug: product.slug,
       name: product.name,
       price: product.price,
-      size: product.defaultSize,
-      color: product.colors[0].name,
+      size,
+      color,
     });
     setJustAdded(true);
     setTimeout(() => setJustAdded(false), 1200);
@@ -50,13 +53,19 @@ export function ProductCard({ product, showWishlist = true }: ProductCardProps) 
     <article className="group bg-light-surface-container-lowest border border-light-outline-variant rounded-2xl p-4 flex flex-col gap-4 transition-shadow duration-300 hover:shadow-md h-full">
       <div className="relative aspect-square rounded-xl bg-light-surface-container-low overflow-hidden">
         <Link href={`/product/${product.slug}`} className="relative block w-full h-full">
-          <Image
-            src={product.image}
-            alt={lang === 'ar' ? product.nameAr : product.name}
-            fill
-            sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
-            className="object-cover transition-transform duration-300 group-hover:scale-105"
-          />
+          {product.image ? (
+            <Image
+              src={product.image}
+              alt={lang === 'ar' ? product.nameAr : product.name}
+              fill
+              sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
+              className="object-cover transition-transform duration-300 group-hover:scale-105"
+            />
+          ) : (
+            <span className="absolute inset-0 flex items-center justify-center font-label text-xs text-light-on-surface-variant">
+              {lang === 'ar' ? product.nameAr : product.name}
+            </span>
+          )}
         </Link>
 
         {product.badge && (

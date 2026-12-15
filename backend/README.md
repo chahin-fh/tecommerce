@@ -20,13 +20,11 @@ You asked for "mudosa.js". That package does not exist. The real framework is
 ## Requirements
 
 - Node.js 20 or later.
-- PostgreSQL. This project uses a Docker container on port **5433**
-  (port 5432 was already used by another PostgreSQL on this PC):
+- PostgreSQL 18 on port **5432** with user `postgres` and password `wowlol`.
+  The database name is `medusa`:
 
-```bash
-docker run -d --name tecommerce-postgres --restart unless-stopped \
-  -e POSTGRES_USER=medusa -e POSTGRES_PASSWORD=medusa -e POSTGRES_DB=medusa \
-  -p 5433:5432 -v medusa_pgdata:/var/lib/postgresql/data postgres:16
+```sql
+CREATE DATABASE medusa;
 ```
 
 ## Setup
@@ -39,6 +37,15 @@ npm run seed              # store, region, products, stock, promo codes
 npm run dev               # http://localhost:9000
 ```
 
+The seed logs the publishable key **token** (`pk_...`). Put that token in
+`frontend/.env.local` as `NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY`:
+
+```bash
+cd ../frontend
+npm install
+npm run dev               # http://localhost:3000
+```
+
 The seed script is not fully repeatable: run it on an empty database.
 To add only the promo codes again, run:
 
@@ -49,8 +56,7 @@ npx medusa exec ./src/scripts/seed-promotions.ts
 ## Admin
 
 - URL: http://localhost:9000/app
-- User: `admin@tecommerce.tn`
-- Password: `Admin12345!`
+- Create the first admin user with `npx medusa user -e admin@tecommerce.tn -p Admin12345!`
 
 Change the password before you deploy.
 
@@ -89,17 +95,20 @@ Product images are served from `backend/static/` at
 
 | Path | Purpose |
 | --- | --- |
-| `src/scripts/catalog.ts` | Store catalog data (copy of the storefront catalog) |
+| `src/scripts/catalog.ts` | Seed catalog for the database |
 | `src/scripts/seed.ts` | Seeds store, region, products, stock, promotions |
 | `src/scripts/seed-promotions.ts` | Adds promo codes only |
 | `medusa-config.ts` | Database and CORS configuration |
 | `static/` | Product images |
 
+## Storefront data
+
+The Next.js storefront reads the live catalog, cart, promotions, shipping
+options and orders from this backend. `frontend/lib/catalog.ts` maps Medusa
+products to the storefront shape. There is no local product fallback.
+
 ## Not done yet
 
-- The storefront still reads products from `frontend/lib/products.ts`.
-  It now has `frontend/lib/medusa.ts` and `GET /api/products` to read the
-  backend. Cart and checkout in the storefront do not use the backend yet.
 - Payments: only the default system payment provider. Add a real provider
   (for example Konnect for Tunisia) before you take real orders.
 - The local event bus is used. Add Redis and a production event bus before
