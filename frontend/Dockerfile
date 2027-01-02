@@ -6,6 +6,8 @@ RUN --mount=type=cache,target=/root/.npm npm ci --no-audit --no-fund
 COPY . .
 # NEXT_PUBLIC_* values are written into the browser code, so they are needed now.
 ARG NEXT_PUBLIC_MEDUSA_BACKEND_URL
+# Private API address, where /static photos are fetched from.
+ARG MEDUSA_BACKEND_URL
 ARG NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY
 ARG NEXT_PUBLIC_SITE_URL
 ARG NEXT_PUBLIC_WHATSAPP_NUMBER

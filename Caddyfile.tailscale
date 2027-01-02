@@ -1,0 +1,36 @@
+# Tailscale Funnel already handled HTTPS. The ports are only reachable from the
+# server itself, so the visitor address it sends can be trusted.
+{
+	admin localhost:2019
+	auto_https off
+}
+
+(common) {
+	encode zstd gzip
+	header {
+		-Server
+		X-Content-Type-Options nosniff
+		X-Frame-Options SAMEORIGIN
+		Referrer-Policy strict-origin-when-cross-origin
+	}
+}
+
+(visitor) {
+	header_up X-Forwarded-For {http.request.header.X-Forwarded-For}
+	header_up X-Forwarded-Proto https
+}
+
+http://:8081 {
+	import common
+	reverse_proxy frontend:3000 {
+		import visitor
+	}
+}
+
+http://:8082 {
+	import common
+	header /static/* Cache-Control "public, max-age=31536000, immutable"
+	reverse_proxy backend:9000 {
+		import visitor
+	}
+}

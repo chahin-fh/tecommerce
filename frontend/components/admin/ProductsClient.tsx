@@ -11,6 +11,7 @@ import {
   Loader2,
   AlertTriangle,
 } from 'lucide-react';
+import { localImage } from '@/lib/medusa';
 import { formatTnd } from '@/lib/products';
 import type { AdminProduct } from '@/lib/admin/medusa-admin';
 import {
@@ -173,7 +174,7 @@ export function ProductsClient({ initialProducts }: { initialProducts: AdminProd
                           <div className="w-11 h-11 rounded-lg overflow-hidden bg-light-surface-container-low shrink-0">
                             {product.thumbnail ? (
                               <Image
-                                src={product.thumbnail}
+                                src={localImage(product.thumbnail)}
                                 alt={product.title}
                                 width={44}
                                 height={44}
@@ -357,7 +358,7 @@ function ProductEditModal({
             <div className="w-12 h-12 rounded-xl overflow-hidden bg-light-surface-container-low shrink-0">
               {product.thumbnail ? (
                 <Image
-                  src={product.thumbnail}
+                  src={localImage(product.thumbnail)}
                   alt={product.title}
                   width={48}
                   height={48}

@@ -24,6 +24,29 @@ put() {
 }
 secret() { od -An -tx1 -N32 /dev/urandom | tr -d ' \n'; }
 
+access=$(get ACCESS)
+case "${access:=domaine}" in
+  tailscale)
+    command -v tailscale >/dev/null || fail "Tailscale n'est pas installé. Voir DEPLOY.md."
+    # First DNSName in the status is this machine.
+    ts_host=$(tailscale status --json --peers=false 2>/dev/null |
+      sed -n 's/.*"DNSName": *"\([^"]*\)\.".*/\1/p' | head -n 1)
+    [ -n "$ts_host" ] || fail "Tailscale n'est pas connecté, ou MagicDNS est désactivé. Lancez : sudo tailscale up"
+    # Never take over a port that already serves another site.
+    ts_config=$(tailscale serve status --json 2>/dev/null | tr -d ' \n\t' || true)
+    for pair in 443=8081 8443=8082; do
+      used=$(echo "$ts_config" | grep -oE ":${pair%=*}\":\{\"Handlers\":\{[^}]*" | head -n 1 || true)
+      [ -z "$used" ] || [[ "$used" == *"127.0.0.1:${pair#*=}\""* ]] ||
+        fail "Tailscale utilise déjà le port ${pair%=*} pour un autre site. Voir : tailscale serve status"
+    done
+    put SITE_URL "https://$ts_host"
+    put API_URL "https://$ts_host:8443"
+    put COMPOSE_FILE docker-compose.yml:docker-compose.tailscale.yml
+    ;;
+  domaine) put COMPOSE_FILE docker-compose.yml ;;
+  *) fail "ACCESS doit être tailscale ou domaine." ;;
+esac
+
 for name in SITE_URL API_URL ADMIN_EMAIL ADMIN_PASSWORD; do
   [ -n "$(get "$name")" ] || fail "$name est vide dans .env."
 done
@@ -37,7 +60,6 @@ done
 for name in POSTGRES_PASSWORD JWT_SECRET COOKIE_SECRET ADMIN_SESSION_SECRET; do
   [ -n "$(get "$name")" ] || put "$name" "$(secret)"
 done
-host=$(get API_URL); host=${host#*://}; put API_HOST "${host%%:*}"
 
 step "1/4 Backend et base de données"
 docker compose build backend
@@ -66,6 +88,14 @@ docker compose build frontend
 docker compose up -d --wait
 # Picks up Caddyfile changes without cutting open connections.
 docker compose exec -T caddy caddy reload --config /etc/caddy/Caddyfile >/dev/null 2>&1 || true
+
+if [ "$access" = tailscale ]; then
+  echo "Ouverture au public avec Tailscale Funnel..."
+  for pair in 443=8081 8443=8082; do
+    tailscale funnel --bg --https="${pair%=*}" "http://127.0.0.1:${pair#*=}" >/dev/null ||
+      fail "Funnel refusé. Essayez : sudo tailscale set --operator=\$USER, puis relancez ./deploy.sh."
+  done
+fi
 
 printf '\nTerminé.\n  Boutique     : %s\n  Dashboard    : %s/admin\n  Medusa Admin : %s/app\n' \
   "$(get SITE_URL)" "$(get SITE_URL)" "$(get API_URL)"

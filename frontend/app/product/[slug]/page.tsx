@@ -31,7 +31,7 @@ export default async function ProductDetailPage({ params }: Props) {
     '@type': 'Product',
     name: product.name,
     description: product.description,
-    image: product.gallery.map((g) => g.src),
+    image: product.gallery.map((g) => new URL(g.src, SITE_URL).href),
     offers: {
       '@type': 'Offer',
       url: `${SITE_URL}/product/${product.slug}`,

@@ -9,6 +9,15 @@
 const PUBLIC_BACKEND_URL =
   process.env.NEXT_PUBLIC_MEDUSA_BACKEND_URL || 'http://localhost:9000';
 
+/**
+ * Turns a Medusa photo URL into a path on the shop itself. The server then
+ * fetches it privately, whatever the public API address is.
+ */
+export function localImage(url: string): string {
+  const path = `${PUBLIC_BACKEND_URL}/static/`;
+  return url.startsWith(path) ? url.slice(PUBLIC_BACKEND_URL.length) : url;
+}
+
 /** The server can use a private address (Docker network), browsers cannot. */
 export const MEDUSA_BACKEND_URL =
   typeof window === 'undefined'

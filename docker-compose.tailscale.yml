@@ -1,0 +1,11 @@
+# Used when ACCESS=tailscale. Tailscale Funnel receives the visitors and handles
+# HTTPS, so Caddy only listens on the server itself.
+services:
+  caddy:
+    ports: !override
+      - "127.0.0.1:8081:8081"
+      - "127.0.0.1:8082:8082"
+    volumes: !override
+      - ./Caddyfile.tailscale:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config

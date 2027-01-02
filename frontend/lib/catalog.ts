@@ -3,6 +3,7 @@ import {
   fetchProductByHandle,
   fetchProducts,
   getProductPrice,
+  localImage,
   type MedusaProduct,
   type MedusaVariant,
 } from './medusa';
@@ -101,12 +102,12 @@ export function mapMedusaProduct(product: MedusaProduct): Product {
   const isFlashSale = Boolean(metadata.flash_sale);
 
   const galleryUrls = new Set<string>();
-  if (product.thumbnail) galleryUrls.add(product.thumbnail);
+  if (product.thumbnail) galleryUrls.add(localImage(product.thumbnail));
   for (const image of product.images ?? []) {
     // The seed attaches the streetwear lookbook photo to every product. Only show
     // it where the model actually wears the item.
     if (image.url?.includes('hero_editorial') && category !== 'streetwear') continue;
-    if (image.url) galleryUrls.add(image.url);
+    if (image.url) galleryUrls.add(localImage(image.url));
   }
   const gallery =
     galleryUrls.size > 0
@@ -129,7 +130,7 @@ export function mapMedusaProduct(product: MedusaProduct): Product {
     price,
     originalPrice,
     badge: buildBadge({ price, originalPrice, isNew, isFlashSale }),
-    image: product.thumbnail || gallery[0]?.src || '',
+    image: gallery[0]?.src || '',
     gallery,
     colors: buildColors(colorNames),
     sizes,

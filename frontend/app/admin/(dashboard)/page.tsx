@@ -1,3 +1,4 @@
+import { localImage } from '@/lib/medusa';
 import Link from 'next/link';
 import Image from 'next/image';
 import {
@@ -219,7 +220,7 @@ export default async function AdminOverviewPage() {
                     <div className="w-10 h-10 rounded-lg overflow-hidden bg-light-surface-container-low shrink-0">
                       {product.thumbnail ? (
                         <Image
-                          src={product.thumbnail}
+                          src={localImage(product.thumbnail)}
                           alt={product.title}
                           width={40}
                           height={40}

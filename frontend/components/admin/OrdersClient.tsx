@@ -15,6 +15,7 @@ import {
   Mail,
   Package,
 } from 'lucide-react';
+import { localImage } from '@/lib/medusa';
 import { formatTnd } from '@/lib/products';
 import type { AdminOrder } from '@/lib/admin/medusa-admin';
 import {
@@ -368,7 +369,7 @@ export function OrdersClient({ initialOrders }: { initialOrders: AdminOrder[] })
                       <div className="w-12 h-12 rounded-lg overflow-hidden bg-light-surface-container-low shrink-0">
                         {item.thumbnail ? (
                           <Image
-                            src={item.thumbnail}
+                            src={localImage(item.thumbnail)}
                             alt={item.product_title || item.title || 'Article'}
                             width={48}
                             height={48}

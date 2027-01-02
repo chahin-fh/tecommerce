@@ -1,9 +1,10 @@
 import type {NextConfig} from 'next';
 
-/** Host that serves the product photos, fixed at build time. */
-const backend = new URL(
-  process.env.NEXT_PUBLIC_MEDUSA_BACKEND_URL || 'http://localhost:9000'
-);
+/** Medusa address as seen from this server, fixed at build time. */
+const backendUrl =
+  process.env.MEDUSA_BACKEND_URL ||
+  process.env.NEXT_PUBLIC_MEDUSA_BACKEND_URL ||
+  'http://localhost:9000';
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
@@ -17,12 +18,6 @@ const nextConfig: NextConfig = {
   images: {
     remotePatterns: [
       {
-        protocol: backend.protocol === 'https:' ? 'https' : 'http',
-        hostname: backend.hostname,
-        port: backend.port,
-        pathname: '/static/**',
-      },
-      {
         protocol: 'http',
         hostname: 'localhost',
         port: '9000',
@@ -35,6 +30,10 @@ const nextConfig: NextConfig = {
         pathname: '/**',
       },
     ],
+  },
+  // Product photos go through the shop's own address (see localImage).
+  async rewrites() {
+    return [{source: '/static/:path*', destination: `${backendUrl}/static/:path*`}];
   },
   output: 'standalone',
   transpilePackages: ['motion'],
