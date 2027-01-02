@@ -1,11 +1,25 @@
-# Used when ACCESS=tailscale. Tailscale Funnel receives the visitors and handles
-# HTTPS, so Caddy only listens on the server itself.
+# Used when ACCESS=tailscale. The store has its own Tailscale node, separate from
+# the one of the server, so it never touches another site. Funnel receives the
+# visitors, handles HTTPS and passes them to Caddy inside the Docker network.
 services:
+  tailscale:
+    image: tailscale/tailscale:stable
+    restart: unless-stopped
+    command:
+      - tailscaled
+      - --tun=userspace-networking
+      - --statedir=/var/lib/tailscale
+      - --socket=/var/run/tailscale/tailscaled.sock
+    volumes:
+      # Keeps the identity and the address of the store.
+      - tailscale:/var/lib/tailscale
+
   caddy:
-    ports: !override
-      - "127.0.0.1:8081:8081"
-      - "127.0.0.1:8082:8082"
+    ports: !reset []
     volumes: !override
       - ./Caddyfile.tailscale:/etc/caddy/Caddyfile:ro
       - caddy_data:/data
       - caddy_config:/config
+
+volumes:
+  tailscale:

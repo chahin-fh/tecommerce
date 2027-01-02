@@ -1,5 +1,5 @@
-# Tailscale Funnel already handled HTTPS. The ports are only reachable from the
-# server itself, so the visitor address it sends can be trusted.
+# Tailscale Funnel already handled HTTPS. Caddy is only reachable inside the Docker
+# network, so the visitor address it receives can be trusted.
 {
 	admin localhost:2019
 	auto_https off

@@ -24,36 +24,7 @@ put() {
 }
 secret() { od -An -tx1 -N32 /dev/urandom | tr -d ' \n'; }
 
-access=$(get ACCESS)
-case "${access:=domaine}" in
-  tailscale)
-    command -v tailscale >/dev/null || fail "Tailscale n'est pas installé. Voir DEPLOY.md."
-    # First DNSName in the status is this machine.
-    ts_host=$(tailscale status --json --peers=false 2>/dev/null |
-      sed -n 's/.*"DNSName": *"\([^"]*\)\.".*/\1/p' | head -n 1)
-    [ -n "$ts_host" ] || fail "Tailscale n'est pas connecté, ou MagicDNS est désactivé. Lancez : sudo tailscale up"
-    # Never take over a port that already serves another site.
-    ts_config=$(tailscale serve status --json 2>/dev/null | tr -d ' \n\t' || true)
-    for pair in 443=8081 8443=8082; do
-      used=$(echo "$ts_config" | grep -oE ":${pair%=*}\":\{\"Handlers\":\{[^}]*" | head -n 1 || true)
-      [ -z "$used" ] || [[ "$used" == *"127.0.0.1:${pair#*=}\""* ]] ||
-        fail "Tailscale utilise déjà le port ${pair%=*} pour un autre site. Voir : tailscale serve status"
-    done
-    put SITE_URL "https://$ts_host"
-    put API_URL "https://$ts_host:8443"
-    put COMPOSE_FILE docker-compose.yml:docker-compose.tailscale.yml
-    ;;
-  domaine) put COMPOSE_FILE docker-compose.yml ;;
-  *) fail "ACCESS doit être tailscale ou domaine." ;;
-esac
-
-for name in SITE_URL API_URL ADMIN_EMAIL ADMIN_PASSWORD; do
-  [ -n "$(get "$name")" ] || fail "$name est vide dans .env."
-done
-for name in SITE_URL API_URL; do
-  [[ "$(get "$name")" =~ ^https?://[^/]+$ ]] || fail "$name doit ressembler à https://domaine.tn, sans / à la fin."
-  [[ "$(get "$name")" != *votredomaine* ]] || fail "Mettez votre vrai domaine dans $name."
-done
+[ -n "$(get ADMIN_EMAIL)" ] || fail "ADMIN_EMAIL est vide dans .env."
 [[ "$(get ADMIN_PASSWORD)" =~ ^[A-Za-z0-9]{12,}$ ]] ||
   fail "ADMIN_PASSWORD : 12 caractères minimum, lettres et chiffres uniquement."
 
@@ -61,6 +32,48 @@ for name in POSTGRES_PASSWORD JWT_SECRET COOKIE_SECRET ADMIN_SESSION_SECRET; do
   [ -n "$(get "$name")" ] || put "$name" "$(secret)"
 done
 
+ts() { docker compose exec -T tailscale tailscale "$@"; }
+
+access=$(get ACCESS)
+case "${access:=domaine}" in
+  tailscale)
+    ts_name=$(get TS_NAME); ts_name=${ts_name:-tcommerce}
+    [[ "$ts_name" =~ ^[a-z0-9]([a-z0-9-]*[a-z0-9])?$ ]] ||
+      fail "TS_NAME : lettres minuscules, chiffres et tirets uniquement."
+    put COMPOSE_FILE docker-compose.yml:docker-compose.tailscale.yml
+    # Compose needs a value before the real address is known.
+    for name in SITE_URL API_URL; do [ -n "$(get "$name")" ] || put "$name" https://attente.invalid; done
+
+    step "Connexion à Tailscale"
+    docker compose up -d tailscale
+    for _ in $(seq 30); do
+      state=$(ts status --json --peers=false 2>/dev/null | sed -n 's/.*"BackendState": *"\([^"]*\)".*/\1/p' || true)
+      case "$state" in Running|NeedsLogin|NeedsMachineAuth|Stopped) break ;; esac
+      sleep 1
+    done
+    if [ "$state" != Running ]; then
+      echo "Ouvrez le lien ci-dessous et acceptez, avec votre compte Tailscale habituel :"
+      ts up --hostname="$ts_name" --timeout=10m 2>&1 || fail "Connexion à Tailscale refusée ou expirée. Relancez ./deploy.sh."
+    fi
+    ts_host=$(ts status --json --peers=false |
+      sed -n 's/.*"DNSName": *"\([^"]*\)\.".*/\1/p' | head -n 1)
+    [ -n "$ts_host" ] || fail "Activez MagicDNS dans la console Tailscale, puis relancez."
+    [ "${ts_host%%.*}" = "$ts_name" ] ||
+      fail "Le nom $ts_name est déjà pris : Tailscale a donné ${ts_host%%.*}. Dans la console Tailscale (Machines), libérez $ts_name, renommez ${ts_host%%.*} en $ts_name, puis relancez."
+    put SITE_URL "https://$ts_host"
+    put API_URL "https://$ts_host:8443"
+    ;;
+  domaine) put COMPOSE_FILE docker-compose.yml ;;
+  *) fail "ACCESS doit être tailscale ou domaine." ;;
+esac
+
+for name in SITE_URL API_URL; do
+  [ -n "$(get "$name")" ] || fail "$name est vide dans .env."
+done
+for name in SITE_URL API_URL; do
+  [[ "$(get "$name")" =~ ^https?://[^/]+$ ]] || fail "$name doit ressembler à https://domaine.tn, sans / à la fin."
+  [[ "$(get "$name")" != *votredomaine* ]] || fail "Mettez votre vrai domaine dans $name."
+done
 step "1/4 Backend et base de données"
 docker compose build backend
 docker compose up -d --wait postgres redis backend
@@ -92,8 +105,9 @@ docker compose exec -T caddy caddy reload --config /etc/caddy/Caddyfile >/dev/nu
 if [ "$access" = tailscale ]; then
   echo "Ouverture au public avec Tailscale Funnel..."
   for pair in 443=8081 8443=8082; do
-    tailscale funnel --bg --https="${pair%=*}" "http://127.0.0.1:${pair#*=}" >/dev/null ||
-      fail "Funnel refusé. Essayez : sudo tailscale set --operator=\$USER, puis relancez ./deploy.sh."
+    # Prints a link the first time, if Funnel is not allowed yet.
+    ts funnel --bg --https="${pair%=*}" "http://caddy:${pair#*=}" ||
+      fail "Funnel refusé. Activez HTTPS et Funnel dans la console Tailscale, puis relancez ./deploy.sh."
   done
 fi
 
