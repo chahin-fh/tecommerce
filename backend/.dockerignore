@@ -1,0 +1,11 @@
+node_modules
+.medusa
+.env
+.env.*
+static
+.git
+.github
+.yarn
+integration-tests
+coverage
+*.log

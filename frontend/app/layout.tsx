@@ -1,67 +1,68 @@
-import type { Metadata } from 'next';
-import { Poppins, Plus_Jakarta_Sans, Cairo, Source_Code_Pro } from 'next/font/google';
+import type { Metadata, Viewport } from 'next';
+import { Alexandria, Archivo } from 'next/font/google';
+import { connection } from 'next/server';
 import './globals.css';
 import { StoreProvider } from '@/components/StoreProvider';
 import { getCatalog } from '@/lib/catalog';
+import { SITE_URL } from '@/lib/site';
 
-const poppins = Poppins({
-  subsets: ['latin'],
-  weight: ['500', '600', '700'],
-  variable: '--font-poppins',
+const archivo = Archivo({
+  subsets: ['latin', 'latin-ext'],
+  axes: ['wdth'],
+  variable: '--font-archivo',
   display: 'swap',
 });
 
-const jakarta = Plus_Jakarta_Sans({
-  subsets: ['latin'],
-  weight: ['400', '500', '600'],
-  variable: '--font-jakarta',
+const alexandria = Alexandria({
+  subsets: ['arabic'],
+  variable: '--font-alexandria',
   display: 'swap',
 });
 
-const cairo = Cairo({
-  subsets: ['arabic', 'latin'],
-  weight: ['500', '600', '700'],
-  variable: '--font-cairo',
-  display: 'swap',
-});
-
-const sourceCode = Source_Code_Pro({
-  subsets: ['latin'],
-  weight: ['500'],
-  variable: '--font-source-code',
-  display: 'swap',
-});
+const description =
+  'Streetwear épais, soins clean, audio minimaliste et objets de déco, livrés partout en Tunisie. Paiement à la livraison.';
 
 export const metadata: Metadata = {
-  title: 'tecommerce — Concept Store Tunisie',
-  description:
-    'Streetwear heavyweight, soins clean, audio minimaliste et objets de décoration sélectionnés pour le quotidien en Tunisie.',
+  metadataBase: new URL(SITE_URL),
+  title: {
+    default: 'tecommerce | Concept store en Tunisie',
+    template: '%s | tecommerce',
+  },
+  description,
   openGraph: {
-    title: 'tecommerce — Concept Store Tunisie',
-    description:
-      'Streetwear heavyweight, soins clean, audio minimaliste et objets de décoration sélectionnés pour le quotidien en Tunisie.',
+    title: 'tecommerce | Concept store en Tunisie',
+    description,
     type: 'website',
+    siteName: 'tecommerce',
+    locale: 'fr_TN',
   },
-  twitter: {
-    card: 'summary_large_image',
-    title: 'tecommerce — Concept Store Tunisie',
-    description:
-      'Streetwear heavyweight, soins clean, audio minimaliste et objets de décoration sélectionnés pour le quotidien en Tunisie.',
-  },
+  twitter: { card: 'summary_large_image' },
+};
+
+export const viewport: Viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  themeColor: '#161412',
 };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  const { products, categories } = await getCatalog();
+  // Render on request: the product API does not exist while the image is built,
+  // and a page saved then would show an empty store. Products stay cached 60 s.
+  await connection();
+  const { products, categories, online } = await getCatalog();
 
   return (
     <html
       lang="fr"
       dir="ltr"
-      className={`${poppins.variable} ${jakarta.variable} ${cairo.variable} ${sourceCode.variable}`}
+      className={`${archivo.variable} ${alexandria.variable}`}
       suppressHydrationWarning
     >
-      <body className="bg-light-surface text-light-on-surface font-body antialiased selection:bg-accent selection:text-on-accent" suppressHydrationWarning>
-        <StoreProvider products={products} categories={categories}>
+      <body
+        className="bg-paper text-ink font-sans antialiased selection:bg-accent selection:text-on-accent"
+        suppressHydrationWarning
+      >
+        <StoreProvider products={products} categories={categories} online={online}>
           {children}
         </StoreProvider>
       </body>

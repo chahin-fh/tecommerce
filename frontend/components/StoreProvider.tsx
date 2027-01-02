@@ -9,9 +9,11 @@ import React, {
   useCallback,
   useMemo,
 } from 'react';
+import { ONE_SIZE } from '@/lib/products';
 import {
   STANDARD_SHIPPING_FEE,
-  findVariantId,
+  findVariant,
+  formatTnd,
   type CategoryInfo,
   type Product,
 } from '@/lib/products';
@@ -30,8 +32,10 @@ import {
   updateCart,
   updateLineItem,
   type MedusaCart,
+  type MedusaShippingOption,
 } from '@/lib/medusa';
-import { TRANSLATIONS, type Lang } from '@/lib/i18n';
+import { TRANSLATIONS, type Dictionary, type Lang } from '@/lib/i18n';
+import { FREE_SHIPPING_THRESHOLD } from '@/lib/site';
 
 export interface CartItem {
   productId: string;
@@ -53,16 +57,15 @@ export interface OrderRecord {
   governorate: string;
   city: string;
   address: string;
-  paymentMethod: 'cod' | 'konnect';
+  paymentMethod: 'cod';
   items: CartItem[];
   subtotal: number;
   discount: number;
   shippingFee: number;
   total: number;
-  status: 'Confirmée' | 'En préparation' | 'En livraison' | 'Livrée';
 }
 
-export type InfoModalType = 'shipping' | 'return' | 'returns' | 'whatsapp' | 'instagram' | null;
+export type InfoModalType = 'shipping' | 'returns' | 'whatsapp' | null;
 
 export interface PlaceOrderInput {
   customerName: string;
@@ -70,29 +73,38 @@ export interface PlaceOrderInput {
   governorate: string;
   city: string;
   address: string;
-  paymentMethod: 'cod' | 'konnect';
+  email?: string;
+  shipping: ShippingCode;
 }
+
+export type ShippingCode = 'standard' | 'express';
 
 interface StoreContextValue {
   lang: Lang;
   setLang: (lang: Lang) => void;
-  t: (typeof TRANSLATIONS)['fr'] | (typeof TRANSLATIONS)['ar'];
+  t: Dictionary;
+  /** Price formatted in the current language. */
+  money: (amount: number) => string;
   products: Product[];
   categories: CategoryInfo[];
+  /** False when the product API could not be reached. */
+  online: boolean;
   getProductById: (id: string) => Product | undefined;
   cart: CartItem[];
   cartCount: number;
   cartSubtotal: number;
   discountTotal: number;
   shippingFee: number;
+  /** Live fee for one delivery mode, or null when it is not offered. */
+  getShippingFee: (code: ShippingCode) => number | null;
   appliedPromo: string | null;
   addToCart: (
     item: Omit<CartItem, 'quantity' | 'lineId' | 'variantId'> & { variantId?: string },
     quantity?: number
-  ) => Promise<void>;
+  ) => Promise<boolean>;
   updateCartQuantity: (index: number, delta: number) => Promise<void>;
   removeFromCart: (index: number) => Promise<void>;
-  applyPromoCode: (code: string) => Promise<{ ok: boolean; message?: string }>;
+  applyPromoCode: (code: string) => Promise<boolean>;
   clearCart: () => void;
   wishlist: string[];
   toggleWishlist: (productId: string) => void;
@@ -118,6 +130,21 @@ const LANG_KEY = 'tecommerce_lang_v1';
 
 const StoreContext = createContext<StoreContextValue | null>(null);
 
+/** Medusa reports missing stock as a plain message. */
+function isStockError(error: unknown): boolean {
+  return error instanceof Error && /inventory|stock/i.test(error.message);
+}
+
+function findShippingOption(
+  options: MedusaShippingOption[],
+  code: ShippingCode
+): MedusaShippingOption | undefined {
+  return options.find(
+    (option) =>
+      option.type?.code === code || option.name.toLowerCase().includes(code)
+  );
+}
+
 function mapCartItems(cart: MedusaCart, products: Product[]): CartItem[] {
   return (cart.items ?? []).map((item) => {
     const product = products.find((p) =>
@@ -131,7 +158,9 @@ function mapCartItems(cart: MedusaCart, products: Product[]): CartItem[] {
       slug: product?.slug ?? item.product_handle ?? '',
       name: product?.name ?? item.product_title,
       price: item.unit_price,
-      size: variant?.size ?? item.variant_title ?? '',
+      size:
+        variant?.size ??
+        (/^default /i.test(item.variant_title ?? '') ? ONE_SIZE : (item.variant_title ?? '')),
       color: variant?.color ?? '',
       quantity: item.quantity,
     };
@@ -142,16 +171,18 @@ export function StoreProvider({
   children,
   products,
   categories,
+  online,
 }: {
   children: React.ReactNode;
   products: Product[];
   categories: CategoryInfo[];
+  online: boolean;
 }) {
   const [lang, setLangState] = useState<Lang>('fr');
   const [cart, setCart] = useState<CartItem[]>([]);
   const [cartId, setCartId] = useState<string | null>(null);
   const [discountTotal, setDiscountTotal] = useState(0);
-  const [cartShippingTotal, setCartShippingTotal] = useState(0);
+  const [shippingOptions, setShippingOptions] = useState<MedusaShippingOption[]>([]);
   const [appliedPromo, setAppliedPromo] = useState<string | null>(null);
   const [wishlist, setWishlist] = useState<string[]>([]);
   const [orders, setOrders] = useState<OrderRecord[]>([]);
@@ -162,6 +193,9 @@ export function StoreProvider({
   const [isAccountOpen, setAccountOpen] = useState(false);
   const [infoModal, setInfoModal] = useState<InfoModalType>(null);
   const [toast, setToast] = useState<string | null>(null);
+
+  const t = TRANSLATIONS[lang];
+  const money = useCallback((amount: number) => formatTnd(amount, lang), [lang]);
 
   const showToast = useCallback((msg: string) => {
     setToast(msg);
@@ -177,7 +211,6 @@ export function StoreProvider({
       }
       setCart(mapCartItems(medusaCart, products));
       setDiscountTotal(medusaCart.discount_total ?? 0);
-      setCartShippingTotal(medusaCart.shipping_total ?? 0);
       const promotionCode = medusaCart.promotions?.[0]?.code;
       setAppliedPromo(promotionCode ?? null);
     },
@@ -291,20 +324,19 @@ export function StoreProvider({
         const product = getProductById(item.productId);
         const variantId =
           item.variantId ??
-          (product ? findVariantId(product, item.size, item.color) : undefined);
-        if (!variantId) {
-          throw new Error('Variante produit introuvable.');
-        }
+          (product ? findVariant(product, item.size, item.color)?.id : undefined);
+        if (!variantId) throw new Error('Variant not found');
         const id = await ensureCart();
         const updated = await addLineItem(id, variantId, quantity);
         applyCartState(updated);
+        return true;
       } catch (error) {
-        showToast(
-          error instanceof Error ? error.message : 'Impossible d’ajouter au panier.'
-        );
+        console.error('Add to cart failed:', error);
+        showToast(isStockError(error) ? t.stockFailed : t.cartFailed);
+        return false;
       }
     },
-    [applyCartState, ensureCart, getProductById, showToast]
+    [applyCartState, ensureCart, getProductById, showToast, t]
   );
 
   const removeFromCart = useCallback(
@@ -315,12 +347,11 @@ export function StoreProvider({
         const updated = await removeLineItem(cartId, item.lineId);
         applyCartState(updated);
       } catch (error) {
-        showToast(
-          error instanceof Error ? error.message : 'Impossible de retirer l’article.'
-        );
+        console.error('Cart update failed:', error);
+        showToast(isStockError(error) ? t.stockFailed : t.cartUpdateFailed);
       }
     },
-    [applyCartState, cart, cartId, showToast]
+    [applyCartState, cart, cartId, showToast, t]
   );
 
   const updateCartQuantity = useCallback(
@@ -336,30 +367,26 @@ export function StoreProvider({
         const updated = await updateLineItem(cartId, item.lineId, nextQuantity);
         applyCartState(updated);
       } catch (error) {
-        showToast(
-          error instanceof Error ? error.message : 'Impossible de modifier la quantité.'
-        );
+        console.error('Cart update failed:', error);
+        showToast(isStockError(error) ? t.stockFailed : t.cartUpdateFailed);
       }
     },
-    [applyCartState, cart, cartId, removeFromCart, showToast]
+    [applyCartState, cart, cartId, removeFromCart, showToast, t]
   );
 
   const applyPromoCode = useCallback(
-    async (code: string): Promise<{ ok: boolean; message?: string }> => {
+    async (code: string): Promise<boolean> => {
       try {
         const id = await ensureCart();
-        const updated = await applyPromotion(id, code.trim().toUpperCase());
+        const normalized = code.trim().toUpperCase();
+        const updated = await applyPromotion(id, normalized);
         applyCartState(updated);
-        setAppliedPromo(code.trim().toUpperCase());
-        return { ok: true };
-      } catch (error) {
-        return {
-          ok: false,
-          message:
-            error instanceof Error
-              ? error.message
-              : 'Code promo invalide.',
-        };
+        // Medusa can answer 200 without attaching a code it does not accept.
+        return Boolean(
+          updated.promotions?.some((p) => p.code?.toUpperCase() === normalized)
+        );
+      } catch {
+        return false;
       }
     },
     [applyCartState, ensureCart]
@@ -369,7 +396,7 @@ export function StoreProvider({
     setCart([]);
     setCartId(null);
     setDiscountTotal(0);
-    setCartShippingTotal(0);
+    setShippingOptions([]);
     setAppliedPromo(null);
     try {
       localStorage.removeItem(CART_ID_KEY);
@@ -386,9 +413,9 @@ export function StoreProvider({
           ? prev.filter((id) => id !== productId)
           : [...prev, productId]
       );
-      showToast(exists ? 'Retiré des favoris' : 'Ajouté aux favoris');
+      showToast(exists ? t.wishRemoved : t.wishAdded);
     },
-    [wishlist, showToast]
+    [wishlist, showToast, t]
   );
 
   const isInWishlist = useCallback(
@@ -406,15 +433,39 @@ export function StoreProvider({
     [cart]
   );
 
-  const shippingFee = useMemo(() => {
-    if (cartSubtotal === 0) return 0;
-    return cartShippingTotal > 0 ? cartShippingTotal : STANDARD_SHIPPING_FEE;
-  }, [cartSubtotal, cartShippingTotal]);
+  // Delivery prices depend on the cart total, so ask Medusa again on each change.
+  useEffect(() => {
+    if (!cartId || cartSubtotal === 0) return;
+    let cancelled = false;
+    listShippingOptions(cartId)
+      .then((options) => {
+        if (!cancelled) setShippingOptions(options);
+      })
+      .catch((error) => console.error('Shipping options failed:', error));
+    return () => {
+      cancelled = true;
+    };
+  }, [cartId, cartSubtotal, discountTotal]);
+
+  const getShippingFee = useCallback(
+    (code: ShippingCode): number | null => {
+      const option = findShippingOption(shippingOptions, code);
+      if (option) return option.amount ?? null;
+      if (code === 'express') return null;
+      // Options not loaded yet: same rule as the backend.
+      return cartSubtotal - discountTotal >= FREE_SHIPPING_THRESHOLD
+        ? 0
+        : STANDARD_SHIPPING_FEE;
+    },
+    [shippingOptions, cartSubtotal, discountTotal]
+  );
+
+  const shippingFee = cartSubtotal === 0 ? 0 : getShippingFee('standard') ?? 0;
 
   const placeOrder = useCallback(
     async (input: PlaceOrderInput): Promise<OrderRecord> => {
       const id = await ensureCart();
-      const [firstName, ...restName] = input.customerName.trim().split(' ');
+      const [firstName, ...restName] = input.customerName.trim().split(/\s+/);
       const lastName = restName.join(' ') || firstName;
       const addressData = {
         first_name: firstName,
@@ -427,29 +478,19 @@ export function StoreProvider({
       };
 
       await updateCart(id, {
-        email: `client-${input.phone.replace(/\s+/g, '')}@tecommerce.tn`,
+        email: input.email || `client-${input.phone.replace(/\s+/g, '')}@tecommerce.tn`,
         shipping_address: addressData,
         billing_address: addressData,
         metadata: {
-          payment_method: input.paymentMethod,
+          payment_method: 'cod',
           customer_name: input.customerName,
           phone: input.phone,
         },
       });
 
-      const shippingOptions = await listShippingOptions(id);
-      const standard =
-        shippingOptions.find(
-          (option) =>
-            option.type?.code === 'standard' ||
-            option.name.toLowerCase().includes('standard')
-        ) ?? shippingOptions[0];
-
-      if (!standard) {
-        throw new Error('Aucune option de livraison disponible.');
-      }
-
-      await addShippingMethod(id, standard.id);
+      const option = findShippingOption(await listShippingOptions(id), input.shipping);
+      if (!option) throw new Error('Shipping option not available');
+      await addShippingMethod(id, option.id);
 
       const regions = await fetchRegions();
       const providerId =
@@ -461,27 +502,20 @@ export function StoreProvider({
       const order = await completeCart(id);
 
       const currentItems = cart;
-      const now = new Date().toLocaleDateString('fr-FR', {
-        day: 'numeric',
-        month: 'short',
-        year: 'numeric',
-      });
-
       const record: OrderRecord = {
         id: order.display_id ? String(order.display_id) : order.id,
-        createdAt: now,
+        createdAt: new Date().toISOString(),
         customerName: input.customerName,
         phone: input.phone,
         governorate: input.governorate,
         city: input.city,
         address: input.address,
-        paymentMethod: input.paymentMethod,
+        paymentMethod: 'cod',
         items: currentItems,
         subtotal: cartSubtotal,
         discount: order.discount_total ?? discountTotal,
-        shippingFee: order.shipping_total ?? shippingFee,
+        shippingFee: order.shipping_total ?? option.amount ?? 0,
         total: order.total,
-        status: 'Confirmée',
       };
 
       setOrders((prev) => [record, ...prev]);
@@ -494,25 +528,25 @@ export function StoreProvider({
       clearCart,
       discountTotal,
       ensureCart,
-      shippingFee,
     ]
   );
-
-  const t = TRANSLATIONS[lang];
 
   const value = useMemo<StoreContextValue>(
     () => ({
       lang,
       setLang,
       t,
+      money,
       products,
       categories,
+      online,
       getProductById,
       cart,
       cartCount,
       cartSubtotal,
       discountTotal,
       shippingFee,
+      getShippingFee,
       appliedPromo,
       addToCart,
       updateCartQuantity,
@@ -539,14 +573,17 @@ export function StoreProvider({
       lang,
       setLang,
       t,
+      money,
       products,
       categories,
+      online,
       getProductById,
       cart,
       cartCount,
       cartSubtotal,
       discountTotal,
       shippingFee,
+      getShippingFee,
       appliedPromo,
       addToCart,
       updateCartQuantity,

@@ -17,6 +17,7 @@ import {
   type AdminProduct,
 } from '@/lib/admin/medusa-admin';
 import {
+  getTotalStock,
   formatAdminDate,
   fulfillmentStatusLabel,
   paymentStatusLabel,
@@ -26,8 +27,7 @@ import {
 export const dynamic = 'force-dynamic';
 
 function stockOf(product: AdminProduct): number {
-  const value = Number(product.metadata?.stock_count ?? 0);
-  return Number.isFinite(value) ? value : 0;
+  return getTotalStock(product) ?? 0;
 }
 
 export default async function AdminOverviewPage() {

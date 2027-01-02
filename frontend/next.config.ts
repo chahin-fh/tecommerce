@@ -1,7 +1,13 @@
 import type {NextConfig} from 'next';
 
+/** Host that serves the product photos, fixed at build time. */
+const backend = new URL(
+  process.env.NEXT_PUBLIC_MEDUSA_BACKEND_URL || 'http://localhost:9000'
+);
+
 const nextConfig: NextConfig = {
   reactStrictMode: true,
+  poweredByHeader: false,
   eslint: {
     ignoreDuringBuilds: true,
   },
@@ -10,6 +16,12 @@ const nextConfig: NextConfig = {
   },
   images: {
     remotePatterns: [
+      {
+        protocol: backend.protocol === 'https:' ? 'https' : 'http',
+        hostname: backend.hostname,
+        port: backend.port,
+        pathname: '/static/**',
+      },
       {
         protocol: 'http',
         hostname: 'localhost',

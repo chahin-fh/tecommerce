@@ -6,10 +6,14 @@
  *   NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY=pk_...
  */
 
+const PUBLIC_BACKEND_URL =
+  process.env.NEXT_PUBLIC_MEDUSA_BACKEND_URL || 'http://localhost:9000';
+
+/** The server can use a private address (Docker network), browsers cannot. */
 export const MEDUSA_BACKEND_URL =
-  process.env.NEXT_PUBLIC_MEDUSA_BACKEND_URL ||
-  process.env.MEDUSA_BACKEND_URL ||
-  'http://localhost:9000';
+  typeof window === 'undefined'
+    ? process.env.MEDUSA_BACKEND_URL || PUBLIC_BACKEND_URL
+    : PUBLIC_BACKEND_URL;
 
 export const MEDUSA_PUBLISHABLE_KEY =
   process.env.NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY ?? '';
@@ -27,6 +31,7 @@ export interface MedusaVariant {
   prices?: MedusaPrice[];
   calculated_price?: { calculated_amount: number; currency_code: string } | null;
   inventory_quantity?: number;
+  manage_inventory?: boolean;
 }
 
 export interface MedusaProduct {
@@ -37,6 +42,7 @@ export interface MedusaProduct {
   description: string | null;
   thumbnail: string | null;
   images?: { url: string }[];
+  categories?: { handle: string }[];
   metadata?: Record<string, unknown> | null;
   variants?: MedusaVariant[];
 }
@@ -108,7 +114,7 @@ export interface MedusaOrder {
 }
 
 const PRODUCT_FIELDS =
-  'id,title,subtitle,handle,description,thumbnail,images.url,metadata,variants.id,variants.title,variants.sku,variants.prices.amount,variants.prices.currency_code';
+  'id,title,subtitle,handle,description,thumbnail,images.url,metadata,variants.id,variants.title,variants.sku,variants.options.value,variants.options.option.title,categories.handle,variants.manage_inventory,+variants.inventory_quantity,variants.prices.amount,variants.prices.currency_code';
 
 export async function storeFetch<T>(
   path: string,
@@ -143,23 +149,30 @@ export async function storeFetch<T>(
 export async function fetchProducts(
   params: { limit?: number } = {}
 ): Promise<MedusaProduct[]> {
-  const query = new URLSearchParams({
-    limit: String(params.limit ?? 100),
-    fields: PRODUCT_FIELDS,
-  });
+  const limit = params.limit ?? 100;
+  const all: MedusaProduct[] = [];
 
-  const { products } = await storeFetch<{ products: MedusaProduct[] }>(
-    `/products?${query.toString()}`,
-    { revalidate: 60 }
-  );
-  return products;
+  for (;;) {
+    const query = new URLSearchParams({
+      limit: String(limit),
+      offset: String(all.length),
+      order: '-created_at',
+      fields: PRODUCT_FIELDS,
+    });
+    const { products, count } = await storeFetch<{ products: MedusaProduct[]; count: number }>(
+      `/products?${query.toString()}`,
+      { revalidate: 60 }
+    );
+    all.push(...products);
+    if (!products.length || all.length >= count) return all;
+  }
 }
 
 export async function fetchProductByHandle(
   handle: string
 ): Promise<MedusaProduct | null> {
   const { products } = await storeFetch<{ products: MedusaProduct[] }>(
-    `/products?handle=${encodeURIComponent(handle)}&fields=${PRODUCT_FIELDS}`,
+    `/products?handle=${encodeURIComponent(handle)}&fields=${encodeURIComponent(PRODUCT_FIELDS)}`,
     { revalidate: 60 }
   );
   return products[0] ?? null;
@@ -310,6 +323,46 @@ export async function completeCart(cartId: string): Promise<MedusaOrder> {
     );
   }
   return result.order;
+}
+
+export type TrackingStatus =
+  | 'confirmed'
+  | 'preparing'
+  | 'shipped'
+  | 'delivered'
+  | 'canceled';
+
+export interface TrackedOrder {
+  display_id: number;
+  created_at: string;
+  city: string | null;
+  governorate: string | null;
+  status: TrackingStatus;
+}
+
+/** Returns null when no order matches both the number and the phone. */
+export async function trackOrder(
+  orderNumber: string,
+  phone: string
+): Promise<TrackedOrder | null> {
+  const response = await fetch(`${MEDUSA_BACKEND_URL}/store/order-tracking`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'x-publishable-api-key': MEDUSA_PUBLISHABLE_KEY,
+    },
+    body: JSON.stringify({ order_number: orderNumber, phone }),
+  });
+  if (response.status === 404 || response.status === 400) return null;
+  if (!response.ok) throw new Error(`Tracking failed (${response.status})`);
+  return ((await response.json()) as { order: TrackedOrder }).order;
+}
+
+export async function subscribeNewsletter(email: string): Promise<void> {
+  await storeFetch('/newsletter', {
+    method: 'POST',
+    body: JSON.stringify({ email }),
+  });
 }
 
 /** Lowest variant price in TND. Medusa v2 returns decimal amounts. */

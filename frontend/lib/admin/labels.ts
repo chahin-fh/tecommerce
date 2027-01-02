@@ -15,6 +15,25 @@ export function getLowestTndPrice(product: {
   return amounts.length ? Math.min(...amounts) : null;
 }
 
+type StockedVariant = {
+  manage_inventory?: boolean;
+  inventory_items?: {
+    inventory?: {
+      location_levels?: { stocked_quantity?: number; reserved_quantity?: number }[];
+    };
+  }[];
+};
+
+/** Units left to sell across all variants, or null when stock is not tracked. */
+export function getTotalStock(product: { variants?: StockedVariant[] }): number | null {
+  const tracked = (product.variants ?? []).filter((v) => v.manage_inventory !== false);
+  if (!tracked.length) return null;
+  return tracked
+    .flatMap((v) => v.inventory_items ?? [])
+    .flatMap((item) => item.inventory?.location_levels ?? [])
+    .reduce((sum, l) => sum + (l.stocked_quantity ?? 0) - (l.reserved_quantity ?? 0), 0);
+}
+
 export function productStatusLabel(status: string): string {
   switch (status) {
     case 'published':

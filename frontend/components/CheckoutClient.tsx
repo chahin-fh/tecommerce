@@ -1,515 +1,477 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import Link from 'next/link';
-import Image from 'next/image';
-import {
-  ArrowLeft,
-  Lock,
-  CheckCircle2,
-  Plus,
-  Minus,
-  Trash2,
-  ShoppingBag,
-} from 'lucide-react';
-import { TUNISIA_GOVERNORATES, formatTnd } from '@/lib/products';
-import { useStore, type OrderRecord } from './StoreProvider';
+import { ArrowLeft, Check } from 'lucide-react';
+import { EXPRESS_GOVERNORATES, GOVERNORATES_AR, ONE_SIZE, TUNISIA_GOVERNORATES } from '@/lib/products';
+import { fmt } from '@/lib/i18n';
+import { useStore, type OrderRecord, type ShippingCode } from './StoreProvider';
 import { GlobalDrawers } from './GlobalDrawers';
+import { CartLines } from './CartLines';
+import { Logo } from './Logo';
+
+type FieldName = 'name' | 'phone' | 'email' | 'city' | 'address';
+
+const EMPTY: Record<FieldName, string> = { name: '', phone: '', email: '', city: '', address: '' };
+
+/** "+216 52 123 456" -> "52123456", or null when it is not a Tunisian number. */
+function normalizePhone(value: string): string | null {
+  const digits = value.replace(/\D/g, '').replace(/^(00)?216(?=\d{8}$)/, '');
+  return /^[2-9]\d{7}$/.test(digits) ? digits : null;
+}
+
+function formatPhone(digits: string): string {
+  return digits.replace(/^(\d{2})(\d{3})(\d{3})$/, '+216 $1 $2 $3');
+}
+
+/** "M, Noir", or nothing for a product sold in one version. */
+function orderOptions(item: { size: string; color: string }): string {
+  return [item.size === ONE_SIZE ? '' : item.size, item.color].filter(Boolean).join(', ');
+}
 
 export function CheckoutClient() {
   const {
+    lang,
+    t,
+    money,
     cart,
     cartSubtotal,
     discountTotal,
-    shippingFee,
+    getShippingFee,
     appliedPromo,
     applyPromoCode,
-    getProductById,
-    updateCartQuantity,
-    removeFromCart,
     placeOrder,
-    setAccountOpen,
     showToast,
   } = useStore();
 
-  const [fullName, setFullName] = useState('');
-  const [phone, setPhone] = useState('');
+  const [values, setValues] = useState(EMPTY);
+  const [errors, setErrors] = useState<Partial<Record<FieldName, string>>>({});
   const [governorate, setGovernorate] = useState<string>('Tunis');
-  const [city, setCity] = useState('');
-  const [address, setAddress] = useState('');
-  const [paymentMethod, setPaymentMethod] = useState<'cod' | 'konnect'>('cod');
-
-  const [promoInput, setPromoInput] = useState('');
-  const [promoError, setPromoError] = useState<string | null>(null);
-  const [promoLoading, setPromoLoading] = useState(false);
+  const [mode, setMode] = useState<ShippingCode>('standard');
+  const [promo, setPromo] = useState('');
+  const [promoError, setPromoError] = useState(false);
+  const [promoBusy, setPromoBusy] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const [confirmed, setConfirmed] = useState<OrderRecord | null>(null);
+  const formRef = useRef<HTMLFormElement>(null);
 
-  const [confirmedOrder, setConfirmedOrder] = useState<OrderRecord | null>(null);
+  const expressFee = EXPRESS_GOVERNORATES.includes(governorate) ? getShippingFee('express') : null;
+  // Falls back to standard when the governorate no longer allows express.
+  const shipping: ShippingCode = mode === 'express' && expressFee !== null ? 'express' : 'standard';
+  const fee = cart.length === 0 ? 0 : getShippingFee(shipping) ?? 0;
+  const total = Math.max(0, cartSubtotal - discountTotal) + fee;
+  const feeLabel = (amount: number) => (amount === 0 ? t.free : money(amount));
 
-  const discountAmount = discountTotal;
-  const finalTotal = Math.max(0, cartSubtotal - discountAmount + (cart.length > 0 ? shippingFee : 0));
+  const messages: Record<FieldName, string> = {
+    name: t.errName,
+    phone: t.errPhone,
+    email: t.errEmail,
+    city: t.errCity,
+    address: t.errAddress,
+  };
 
-  const handleApplyPromo = async () => {
-    const code = promoInput.trim().toUpperCase();
+  const isValid = (field: FieldName, value: string): boolean => {
+    const text = value.trim();
+    if (field === 'name') return text.split(/\s+/).length >= 2;
+    if (field === 'phone') return normalizePhone(text) !== null;
+    if (field === 'email') return !text || /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(text);
+    return text.length >= (field === 'address' ? 5 : 2);
+  };
+
+  const input = (field: FieldName) => ({
+    id: `checkout-${field}`,
+    name: field,
+    value: values[field],
+    'aria-invalid': Boolean(errors[field]),
+    'aria-describedby': errors[field] ? `checkout-${field}-error` : undefined,
+    onChange: (e: React.ChangeEvent<HTMLInputElement>) => {
+      const value = e.target.value;
+      setValues((v) => ({ ...v, [field]: value }));
+      if (errors[field] && isValid(field, value)) {
+        setErrors((prev) => ({ ...prev, [field]: undefined }));
+      }
+    },
+    onBlur: () => {
+      if (values[field] && !isValid(field, values[field])) {
+        setErrors((prev) => ({ ...prev, [field]: messages[field] }));
+      }
+    },
+  });
+
+  const handlePromo = async () => {
+    const code = promo.trim().toUpperCase();
     if (!code) return;
-    setPromoLoading(true);
-    const result = await applyPromoCode(code);
-    setPromoLoading(false);
-    if (result.ok) {
-      setPromoError(null);
-      showToast(`Code promo ${code} appliqué`);
-    } else {
-      setPromoError(result.message ?? 'Code promo invalide.');
+    setPromoBusy(true);
+    const ok = await applyPromoCode(code);
+    setPromoBusy(false);
+    setPromoError(!ok);
+    if (ok) {
+      setPromo('');
+      showToast(fmt(t.promoApplied, { code }));
     }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (cart.length === 0) {
-      showToast('Votre panier est vide');
+    const invalid = (Object.keys(EMPTY) as FieldName[]).filter((f) => !isValid(f, values[f]));
+    setErrors(Object.fromEntries(invalid.map((f) => [f, messages[f]])));
+    if (invalid.length) {
+      formRef.current?.querySelector<HTMLInputElement>(`[name="${invalid[0]}"]`)?.focus();
       return;
     }
     setSubmitting(true);
+    setFailed(false);
     try {
-      const created = await placeOrder({
-        customerName: fullName.trim(),
-        phone: phone.trim(),
+      const order = await placeOrder({
+        customerName: values.name.trim(),
+        phone: normalizePhone(values.phone)!,
+        email: values.email.trim() || undefined,
         governorate,
-        city: city.trim(),
-        address: address.trim(),
-        paymentMethod,
+        city: values.city.trim(),
+        address: values.address.trim(),
+        shipping,
       });
-      setConfirmedOrder(created);
-      showToast(`Commande #${created.id} confirmée !`);
+      setConfirmed(order);
+      window.scrollTo({ top: 0 });
     } catch (error) {
-      showToast(
-        error instanceof Error ? error.message : 'Impossible de confirmer la commande.'
-      );
+      console.error('Order failed:', error);
+      setFailed(true);
     } finally {
       setSubmitting(false);
     }
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-light-surface">
-      {/* Focused Task Flow Header */}
-      <header className="bg-light-surface-container-lowest border-b border-light-outline-variant">
-        <div className="max-w-[1280px] mx-auto px-4 lg:px-8 h-16 flex items-center justify-between gap-4">
-          <Link
-            href="/"
-            className="inline-flex items-center gap-1.5 font-label text-sm font-semibold text-light-on-surface-variant hover:text-light-on-surface whitespace-nowrap"
-          >
-            <ArrowLeft className="w-4 h-4" aria-hidden="true" />
-            <span className="hidden sm:inline">Retour à la boutique</span>
-            <span className="sm:hidden">Boutique</span>
+    <div className="flex min-h-screen flex-col">
+      <header className="border-b border-line">
+        <div className="wrap flex h-16 items-center justify-between gap-4">
+          <Logo />
+          <Link href="/shop" className="flex items-center gap-2 text-[15px] font-medium hover:underline">
+            <ArrowLeft className="flip-rtl size-4" aria-hidden="true" />
+            {t.backToShop}
           </Link>
-
-          <Link
-            href="/"
-            className="font-display text-2xl font-semibold tracking-tight text-light-primary whitespace-nowrap"
-          >
-            tecommerce<span className="text-accent">.</span>
-          </Link>
-
-          <div className="flex items-center gap-1.5 font-label text-xs font-semibold text-success whitespace-nowrap">
-            <Lock className="w-4 h-4" aria-hidden="true" />
-            <span className="hidden sm:inline">Paiement sécurisé</span>
-            <span className="sm:hidden">Sécurisé</span>
-          </div>
         </div>
       </header>
 
-      <main className="flex-1 max-w-[1120px] w-full mx-auto px-4 lg:px-8 py-8">
-        {confirmedOrder ? (
-          <div className="max-w-xl mx-auto bg-light-surface-container-lowest border border-light-outline-variant rounded-2xl p-8 flex flex-col gap-6">
-            <div className="p-4 rounded-xl bg-success-container text-on-success-container flex items-start gap-3">
-              <CheckCircle2 className="w-6 h-6 shrink-0 mt-0.5" aria-hidden="true" />
-              <div>
-                <h1 className="font-title text-lg font-semibold">
-                  Commande #{confirmedOrder.id} confirmée !
-                </h1>
-                <p className="font-body text-sm mt-1">
-                  Vous allez recevoir un SMS de confirmation sur le +216 {confirmedOrder.phone} pour la livraison sous 24–48h.
-                </p>
-              </div>
-            </div>
-
-            <div className="flex flex-col gap-2 text-sm border-b border-light-outline-variant pb-4">
-              <div className="flex justify-between">
-                <span className="text-light-on-surface-variant">Destinataire</span>
-                <span className="font-semibold text-light-on-surface">{confirmedOrder.customerName}</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-light-on-surface-variant">Livraison</span>
-                <span className="font-semibold text-light-on-surface">
-                  {confirmedOrder.address}, {confirmedOrder.city} ({confirmedOrder.governorate})
-                </span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-light-on-surface-variant">Mode de paiement</span>
-                <span className="font-semibold text-light-on-surface">
-                  {confirmedOrder.paymentMethod === 'cod'
-                    ? 'Paiement à la livraison (Espèces)'
-                    : 'Konnect / Flouci / Carte'}
-                </span>
-              </div>
-              <div className="flex justify-between pt-2 border-t border-light-outline-variant">
-                <span className="font-semibold text-light-on-surface">Total réglé / à régler</span>
-                <span className="font-headline text-xl font-semibold text-light-on-surface tabular-nums">
-                  {formatTnd(confirmedOrder.total)}
-                </span>
-              </div>
-            </div>
-
-            <div className="flex flex-col sm:flex-row gap-3">
-              <Link
-                href="/shop"
-                className="flex-1 py-3 rounded-xl bg-light-primary text-light-on-primary font-label text-sm font-semibold text-center hover:bg-light-primary-container"
-              >
-                Continuer mes achats
-              </Link>
-              <button
-                type="button"
-                onClick={() => setAccountOpen(true)}
-                className="flex-1 py-3 rounded-xl border border-light-outline-variant font-label text-sm font-semibold text-light-on-surface hover:bg-light-surface-container-low cursor-pointer"
-              >
-                Suivre ma commande
-              </button>
-            </div>
+      <main className="flex flex-1 flex-col">
+        {confirmed ? (
+          <Confirmation order={confirmed} />
+        ) : cart.length === 0 ? (
+          <div className="wrap flex flex-1 flex-col items-start justify-center gap-3 py-24">
+            <h1 className="display text-3xl lg:text-5xl">{t.emptyCart}</h1>
+            <p className="text-mute">{t.emptyCartSub}</p>
+            <Link href="/shop" className="btn btn-ink mt-3">{t.explore}</Link>
           </div>
         ) : (
           <form
+            ref={formRef}
             onSubmit={handleSubmit}
-            className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start"
+            noValidate
+            className="grid flex-1 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]"
           >
-            {/* Left Column: Tunisia Guest Checkout Form */}
-            <div className="lg:col-span-7 flex flex-col gap-6">
+            <div className="flex flex-col gap-10 px-[clamp(1rem,3.5vw,3rem)] py-10 lg:pe-16 lg:py-14 min-[1440px]:ps-[calc((100vw-1440px)/2+3rem)]">
               <div>
-                <h1 className="font-headline text-2xl sm:text-3xl font-semibold text-light-on-surface">
-                  Finaliser la commande
-                </h1>
-                <p className="font-body text-sm text-light-on-surface-variant mt-1">
-                  Commande express sans création de compte.
-                </p>
+                <h1 className="display text-3xl lg:text-4xl">{t.checkoutTitle}</h1>
+                <p className="mt-2 text-mute">{t.checkoutSub}</p>
               </div>
 
-              {/* Contact & Delivery Details */}
-              <section className="bg-light-surface-container-lowest border border-light-outline-variant rounded-2xl p-6 flex flex-col gap-4">
-                <h2 className="font-title text-lg font-semibold text-light-on-surface">
-                  1. Coordonnées &amp; Livraison (Tunisie)
-                </h2>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <label className="flex flex-col gap-1.5">
-                    <span className="font-label text-xs font-semibold text-light-on-surface">
-                      Nom complet
-                    </span>
-                    <input
-                      type="text"
-                      required
-                      value={fullName}
-                      onChange={(e) => setFullName(e.target.value)}
-                      placeholder="Ex: Amine Ben Ali"
-                      className="w-full rounded-xl bg-light-surface-container-lowest border border-light-outline-variant px-4 py-3 font-body text-sm text-light-on-surface focus:border-light-primary focus:ring-1 focus:ring-light-primary focus:outline-none"
-                    />
-                  </label>
-
-                  <label className="flex flex-col gap-1.5">
-                    <span className="font-label text-xs font-semibold text-light-on-surface">
-                      Téléphone (+216)
-                    </span>
+              <Section title={t.contact}>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <Field label={t.fullName} name="name" error={errors.name}>
+                    <input type="text" autoComplete="name" className="field" {...input('name')} />
+                  </Field>
+                  <Field label={t.phone} name="phone" error={errors.phone}>
                     <input
                       type="tel"
-                      required
-                      inputMode="numeric"
-                      value={phone}
-                      onChange={(e) => setPhone(e.target.value)}
-                      placeholder="Ex: 52 123 456"
-                      className="w-full rounded-xl bg-light-surface-container-lowest border border-light-outline-variant px-4 py-3 font-body text-sm text-light-on-surface focus:border-light-primary focus:ring-1 focus:ring-light-primary focus:outline-none"
+                      dir="ltr"
+                      autoComplete="tel"
+                      placeholder="52 123 456"
+                      className="field"
+                      {...input('phone')}
                     />
-                  </label>
+                  </Field>
                 </div>
+                <Field label={t.emailOptional} name="email" error={errors.email}>
+                  <input type="email" dir="ltr" autoComplete="email" className="field" {...input('email')} />
+                </Field>
+              </Section>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <label className="flex flex-col gap-1.5">
-                    <span className="font-label text-xs font-semibold text-light-on-surface">
-                      Gouvernorat
-                    </span>
+              <Section title={t.deliveryAddress}>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <Field label={t.governorate} name="governorate">
                     <select
-                      required
+                      id="checkout-governorate"
                       value={governorate}
                       onChange={(e) => setGovernorate(e.target.value)}
-                      className="w-full rounded-xl bg-light-surface-container-lowest border border-light-outline-variant px-4 py-3 font-body text-sm text-light-on-surface focus:border-light-primary focus:ring-1 focus:ring-light-primary focus:outline-none"
+                      className="field"
                     >
-                      {TUNISIA_GOVERNORATES.map((gov) => (
-                        <option key={gov} value={gov}>
-                          {gov}
-                        </option>
+                      {TUNISIA_GOVERNORATES.map((g) => (
+                        <option key={g} value={g}>{lang === 'ar' ? GOVERNORATES_AR[g] : g}</option>
                       ))}
                     </select>
-                  </label>
-
-                  <label className="flex flex-col gap-1.5">
-                    <span className="font-label text-xs font-semibold text-light-on-surface">
-                      Ville / Délégation
-                    </span>
+                  </Field>
+                  <Field label={t.city} name="city" error={errors.city}>
                     <input
                       type="text"
-                      required
-                      value={city}
-                      onChange={(e) => setCity(e.target.value)}
-                      placeholder="Ex: La Marsa, Menzah 6..."
-                      className="w-full rounded-xl bg-light-surface-container-lowest border border-light-outline-variant px-4 py-3 font-body text-sm text-light-on-surface focus:border-light-primary focus:ring-1 focus:ring-light-primary focus:outline-none"
+                      autoComplete="address-level2"
+                      placeholder={t.cityPlaceholder}
+                      className="field"
+                      {...input('city')}
                     />
-                  </label>
+                  </Field>
                 </div>
-
-                <label className="flex flex-col gap-1.5">
-                  <span className="font-label text-xs font-semibold text-light-on-surface">
-                    Adresse complète
-                  </span>
+                <Field label={t.streetAddress} name="address" error={errors.address}>
                   <input
                     type="text"
-                    required
-                    value={address}
-                    onChange={(e) => setAddress(e.target.value)}
-                    placeholder="Rue, numéro d'immeuble, repère..."
-                    className="w-full rounded-xl bg-light-surface-container-lowest border border-light-outline-variant px-4 py-3 font-body text-sm text-light-on-surface focus:border-light-primary focus:ring-1 focus:ring-light-primary focus:outline-none"
+                    autoComplete="street-address"
+                    placeholder={t.streetPlaceholder}
+                    className="field"
+                    {...input('address')}
                   />
-                </label>
-              </section>
+                </Field>
+              </Section>
 
-              {/* Payment Method */}
-              <section className="bg-light-surface-container-lowest border border-light-outline-variant rounded-2xl p-6 flex flex-col gap-4">
-                <h2 className="font-title text-lg font-semibold text-light-on-surface">
-                  2. Mode de paiement
-                </h2>
+              <Section title={t.deliveryMode}>
+                <div className="overflow-hidden rounded-md border border-line">
+                  <Choice
+                    name="shipping"
+                    checked={shipping === 'standard'}
+                    onChange={() => setMode('standard')}
+                    title={t.standard}
+                    text={t.standardSub}
+                    aside={feeLabel(getShippingFee('standard') ?? 0)}
+                  />
+                  <Choice
+                    name="shipping"
+                    checked={shipping === 'express'}
+                    disabled={expressFee === null}
+                    onChange={() => setMode('express')}
+                    title={t.express}
+                    text={t.expressSub}
+                    aside={expressFee === null ? undefined : feeLabel(expressFee)}
+                  />
+                </div>
+              </Section>
 
-                <label
-                  className={`flex items-start gap-3.5 p-4 rounded-xl cursor-pointer transition-colors ${
-                    paymentMethod === 'cod'
-                      ? 'border-2 border-light-primary bg-light-surface-container-low'
-                      : 'border border-light-outline-variant hover:border-light-primary'
-                  }`}
-                >
-                  <input
-                    type="radio"
+              <Section title={t.payment}>
+                <div className="overflow-hidden rounded-md border border-line">
+                  <Choice name="payment" checked onChange={() => undefined} title={t.cod} text={t.codSub} />
+                  <Choice
                     name="payment"
-                    value="cod"
-                    checked={paymentMethod === 'cod'}
-                    onChange={() => setPaymentMethod('cod')}
-                    className="mt-1 text-light-primary focus:ring-light-primary"
+                    checked={false}
+                    disabled
+                    onChange={() => undefined}
+                    title={t.card}
+                    text={t.soon}
                   />
-                  <div className="flex-1">
-                    <div className="flex items-center justify-between gap-2 flex-wrap">
-                      <span className="font-title text-base font-semibold text-light-on-surface">
-                        Paiement à la livraison (Espèces)
-                      </span>
-                      <span className="px-2 py-0.5 rounded-md bg-success-container text-on-success-container font-label text-[11px] font-semibold">
-                        Recommandé
-                      </span>
-                    </div>
-                    <p className="font-body text-xs text-light-on-surface-variant mt-1">
-                      Réglez directement le livreur à la réception de votre colis. Vérification possible avant paiement.
-                    </p>
-                  </div>
-                </label>
-
-                <label
-                  className={`flex items-start gap-3.5 p-4 rounded-xl cursor-pointer transition-colors ${
-                    paymentMethod === 'konnect'
-                      ? 'border-2 border-light-primary bg-light-surface-container-low'
-                      : 'border border-light-outline-variant hover:border-light-primary'
-                  }`}
-                >
-                  <input
-                    type="radio"
-                    name="payment"
-                    value="konnect"
-                    checked={paymentMethod === 'konnect'}
-                    onChange={() => setPaymentMethod('konnect')}
-                    className="mt-1 text-light-primary focus:ring-light-primary"
-                  />
-                  <div className="flex-1">
-                    <div className="flex items-center justify-between gap-2 flex-wrap">
-                      <span className="font-title text-base font-semibold text-light-on-surface">
-                        Carte Bancaire / Konnect / Flouci
-                      </span>
-                      <span className="font-label text-[11px] font-semibold text-light-on-surface-variant">
-                        Visa · Mastercard · e-Dinar
-                      </span>
-                    </div>
-                    <p className="font-body text-xs text-light-on-surface-variant mt-1">
-                      Paiement instantané sécurisé via passerelle tunisienne certifiée.
-                    </p>
-                  </div>
-                </label>
-              </section>
+                </div>
+              </Section>
             </div>
 
-            {/* Right Column: Order Summary */}
-            <aside className="lg:col-span-5 bg-light-surface-container-lowest border border-light-outline-variant rounded-2xl p-6 flex flex-col gap-5 lg:sticky lg:top-6">
-              <h2 className="font-title text-lg font-semibold text-light-on-surface">
-                Résumé de la commande
-              </h2>
+            <aside className="bg-stone px-[clamp(1rem,3.5vw,3rem)] py-10 lg:ps-12 lg:py-14 min-[1440px]:pe-[calc((100vw-1440px)/2+3rem)]">
+              <div className="flex flex-col gap-6 lg:sticky lg:top-10">
+                <h2 className="text-xl font-bold">{t.summary}</h2>
+                <CartLines />
 
-              {cart.length === 0 ? (
-                <div className="py-8 text-center flex flex-col items-center gap-3 border-b border-light-outline-variant">
-                  <ShoppingBag className="w-7 h-7 text-light-on-surface-variant" />
-                  <p className="font-body text-sm text-light-on-surface-variant">
-                    Votre panier est actuellement vide.
-                  </p>
-                  <Link
-                    href="/shop"
-                    className="px-4 py-2 rounded-xl bg-light-primary text-light-on-primary font-label text-xs font-semibold"
-                  >
-                    Parcourir la boutique
-                  </Link>
-                </div>
-              ) : (
-                <div className="flex flex-col gap-4 pb-4 border-b border-light-outline-variant">
-                  {cart.map((item, idx) => {
-                    const product = getProductById(item.productId);
-                    return (
-                      <div
-                        key={`${item.productId}-${item.size}-${item.color}`}
-                        className="flex items-center gap-3.5"
-                      >
-                        <div className="w-16 h-16 rounded-xl overflow-hidden bg-light-surface-container-low shrink-0">
-                          {product?.image && (
-                            <Image
-                              src={product.image}
-                              alt={item.name}
-                              width={64}
-                              height={64}
-                              className="w-full h-full object-cover"
-                            />
-                          )}
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <h3 className="font-title text-sm font-semibold text-light-on-surface truncate">
-                            {item.name}
-                          </h3>
-                          <p className="font-body text-xs text-light-on-surface-variant">
-                            {item.size} · {item.color}
-                          </p>
-                          <div className="inline-flex items-center gap-1 mt-1.5 border border-light-outline-variant rounded-lg">
-                            <button
-                              type="button"
-                              onClick={() => updateCartQuantity(idx, -1)}
-                              aria-label="Diminuer"
-                              className="w-6 h-6 flex items-center justify-center hover:bg-light-surface-container-low cursor-pointer"
-                            >
-                              <Minus className="w-3 h-3" />
-                            </button>
-                            <span className="w-5 text-center font-label text-xs font-semibold tabular-nums">
-                              {item.quantity}
-                            </span>
-                            <button
-                              type="button"
-                              onClick={() => updateCartQuantity(idx, 1)}
-                              aria-label="Augmenter"
-                              className="w-6 h-6 flex items-center justify-center hover:bg-light-surface-container-low cursor-pointer"
-                            >
-                              <Plus className="w-3 h-3" />
-                            </button>
-                          </div>
-                        </div>
-                        <div className="flex flex-col items-end gap-1 shrink-0">
-                          <span className="font-label text-sm font-semibold text-light-on-surface tabular-nums">
-                            {formatTnd(item.price * item.quantity)}
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() => removeFromCart(idx)}
-                            aria-label="Supprimer"
-                            className="text-light-on-surface-variant hover:text-light-error cursor-pointer"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-
-              {/* Promo Code */}
-              <div className="flex flex-col gap-1.5">
-                <div className="flex gap-2">
-                  <input
-                    type="text"
-                    value={promoInput}
-                    onChange={(e) => setPromoInput(e.target.value)}
-                    placeholder="Code promo (ex: TECOMMERCE10)"
-                    className="flex-1 rounded-xl bg-light-surface-container-low border border-light-outline-variant px-3.5 py-2.5 font-body text-sm text-light-on-surface focus:border-light-primary focus:ring-1 focus:ring-light-primary focus:outline-none"
-                  />
-                  <button
-                    type="button"
-                    onClick={handleApplyPromo}
-                    disabled={promoLoading}
-                    className="px-4 py-2.5 rounded-xl border border-light-outline-variant font-label text-xs font-semibold hover:bg-light-surface-container-low cursor-pointer whitespace-nowrap"
-                  >
-                    Appliquer
-                  </button>
-                </div>
-                {appliedPromo && discountTotal > 0 && (
-                  <p className="font-body text-xs text-success">
-                    Code appliqué : {appliedPromo} (-{formatTnd(discountTotal)})
-                  </p>
-                )}
-                {promoError && <p className="font-body text-xs text-light-error">{promoError}</p>}
-              </div>
-
-              {/* Totals */}
-              <div className="flex flex-col gap-2 pt-3 border-t border-light-outline-variant">
-                <div className="flex items-center justify-between font-body text-sm text-light-on-surface-variant">
-                  <span>Sous-total</span>
-                  <span className="tabular-nums">{formatTnd(cartSubtotal)}</span>
-                </div>
-                {discountAmount > 0 && (
-                  <div className="flex items-center justify-between font-body text-sm text-success">
-                    <span>Réduction ({appliedPromo})</span>
-                    <span className="tabular-nums">-{formatTnd(discountAmount)}</span>
+                <div className="border-t border-line pt-6">
+                  <label htmlFor="checkout-promo" className="mb-1.5 block text-sm font-medium">{t.promo}</label>
+                  <div className="flex gap-2">
+                    <input
+                      id="checkout-promo"
+                      type="text"
+                      dir="ltr"
+                      autoComplete="off"
+                      value={promo}
+                      aria-invalid={promoError}
+                      onChange={(e) => {
+                        setPromo(e.target.value);
+                        setPromoError(false);
+                      }}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          e.preventDefault();
+                          handlePromo();
+                        }
+                      }}
+                      className="field uppercase"
+                    />
+                    <button type="button" onClick={handlePromo} disabled={promoBusy} className="btn btn-line px-5">
+                      {t.apply}
+                    </button>
                   </div>
-                )}
-                <div className="flex items-center justify-between font-body text-sm">
-                  <span className="text-light-on-surface-variant">Livraison (24–48h)</span>
-                  <span className="font-label text-xs font-semibold text-success tabular-nums">
-                    {cart.length === 0
-                      ? formatTnd(0)
-                      : shippingFee === 0
-                      ? 'Gratuite'
-                      : formatTnd(shippingFee)}
-                  </span>
+                  <p role="status" className="text-sm text-light-error">
+                    {promoError && <span className="mt-2 block">{t.promoInvalid}</span>}
+                  </p>
                 </div>
-                <div className="flex items-center justify-between pt-3 border-t border-light-outline-variant">
-                  <span className="font-title text-lg font-semibold text-light-on-surface">
-                    Total à payer
-                  </span>
-                  <span className="font-headline text-2xl font-semibold text-light-on-surface tabular-nums">
-                    {formatTnd(finalTotal)}
-                  </span>
+
+                <dl className="flex flex-col gap-2">
+                  <Row label={t.subtotal} value={money(cartSubtotal)} />
+                  {discountTotal > 0 && (
+                    <Row
+                      label={`${t.discount}${appliedPromo ? ` (${appliedPromo})` : ''}`}
+                      value={`-${money(discountTotal)}`}
+                      className="text-success"
+                    />
+                  )}
+                  <Row label={t.shipping} value={feeLabel(fee)} />
+                  <Row
+                    label={t.toPay}
+                    value={money(total)}
+                    className="mt-2 border-t border-line pt-4 text-xl font-bold"
+                  />
+                </dl>
+
+                <div>
+                  <button type="submit" disabled={submitting} className="btn btn-ink min-h-14 w-full text-base">
+                    {submitting ? t.processing : t.confirm}
+                  </button>
+                  <div role="alert">
+                    {failed && <p className="mt-3 text-[15px] text-light-error">{t.orderFailed}</p>}
+                  </div>
                 </div>
               </div>
-
-              <button
-                type="submit"
-                disabled={cart.length === 0 || submitting}
-                className="w-full py-3.5 rounded-xl bg-light-primary text-light-on-primary font-label text-sm font-semibold hover:bg-light-primary-container active:scale-[0.98] transition-all disabled:opacity-40 cursor-pointer"
-              >
-                {submitting ? 'Traitement...' : `Confirmer la commande (${formatTnd(finalTotal)})`}
-              </button>
-
-              <p className="font-body text-xs text-light-on-surface-variant text-center">
-                Retour gratuit sous 7 jours · Support WhatsApp disponible 7j/7
-              </p>
             </aside>
           </form>
         )}
       </main>
 
       <GlobalDrawers />
+    </div>
+  );
+}
+
+function Confirmation({ order }: { order: OrderRecord }) {
+  const { lang, t, money, setAccountOpen } = useStore();
+  const governorate =
+    lang === 'ar'
+      ? GOVERNORATES_AR[order.governorate as keyof typeof GOVERNORATES_AR] ?? order.governorate
+      : order.governorate;
+  const [before, after] = t.confirmedSub.split('{phone}');
+
+  return (
+    <div className="grid flex-1 lg:grid-cols-2">
+      <div className="flex flex-col justify-center gap-6 bg-accent px-[clamp(1rem,3.5vw,3rem)] py-14 text-on-accent">
+        <span className="flex size-14 items-center justify-center rounded-full bg-ink text-white">
+          <Check className="size-7" aria-hidden="true" />
+        </span>
+        <h1 className="display text-4xl lg:text-5xl">{t.confirmedTitle}</h1>
+        <p className="max-w-[46ch] text-lg leading-relaxed">
+          {before}
+          <strong dir="ltr" className="whitespace-nowrap tabular-nums">{formatPhone(order.phone)}</strong>
+          {after}
+        </p>
+      </div>
+      <div className="flex flex-col justify-center gap-8 px-[clamp(1rem,3.5vw,3rem)] py-14 lg:px-16">
+        <div>
+          <p className="text-mute">{t.orderNumber}</p>
+          <p className="display text-5xl tabular-nums">#{order.id}</p>
+        </div>
+        <ul className="divide-y divide-line border-y border-line">
+          {order.items.map((item) => (
+            <li key={item.variantId} className="flex justify-between gap-4 py-3">
+              <span>
+                {item.quantity} × {item.name}
+                {orderOptions(item) && <span className="text-mute"> ({orderOptions(item)})</span>}
+              </span>
+              <span className="shrink-0 tabular-nums">{money(item.price * item.quantity)}</span>
+            </li>
+          ))}
+        </ul>
+        <dl className="flex flex-col gap-2">
+          <Row label={t.recipient} value={order.customerName} />
+          <Row label={t.deliveryAddress} value={`${order.address}, ${order.city}, ${governorate}`} />
+          <Row label={t.payment} value={t.cod} />
+          <Row label={t.shipping} value={order.shippingFee === 0 ? t.free : money(order.shippingFee)} />
+          <Row label={t.toPay} value={money(order.total)} className="mt-2 text-xl font-bold" />
+        </dl>
+        <div className="flex flex-wrap gap-3">
+          <Link href="/shop" className="btn btn-ink">{t.keepShopping}</Link>
+          <button type="button" onClick={() => setAccountOpen(true)} className="btn btn-line">
+            {t.trackOrder}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function Section({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <section className="flex flex-col gap-4">
+      <h2 className="text-xl font-bold">{title}</h2>
+      {children}
+    </section>
+  );
+}
+
+function Field({
+  label,
+  name,
+  error,
+  children,
+}: {
+  label: string;
+  name: string;
+  error?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="flex flex-col gap-1.5">
+      <label htmlFor={`checkout-${name}`} className="text-sm font-medium">{label}</label>
+      {children}
+      {error && (
+        <p id={`checkout-${name}-error`} className="text-sm text-light-error">{error}</p>
+      )}
+    </div>
+  );
+}
+
+function Choice({
+  name,
+  checked,
+  disabled,
+  onChange,
+  title,
+  text,
+  aside,
+}: {
+  name: string;
+  checked: boolean;
+  disabled?: boolean;
+  onChange: () => void;
+  title: string;
+  text: string;
+  aside?: string;
+}) {
+  return (
+    <label
+      className={`flex items-center gap-4 border-b border-line p-4 last:border-b-0 ${
+        disabled ? 'cursor-not-allowed text-mute' : 'cursor-pointer'
+      } ${checked ? 'bg-stone' : ''}`}
+    >
+      <input
+        type="radio"
+        name={name}
+        checked={checked}
+        disabled={disabled}
+        onChange={onChange}
+        className="size-5 shrink-0 accent-ink"
+      />
+      <span className="min-w-0 flex-1">
+        <span className="block font-semibold">{title}</span>
+        <span className="block text-[15px] text-mute">{text}</span>
+      </span>
+      {aside && <span className="shrink-0 font-semibold tabular-nums">{aside}</span>}
+    </label>
+  );
+}
+
+function Row({ label, value, className = '' }: { label: string; value: string; className?: string }) {
+  return (
+    <div className={`flex justify-between gap-6 ${className}`}>
+      <dt>{label}</dt>
+      <dd className="text-end tabular-nums">{value}</dd>
     </div>
   );
 }

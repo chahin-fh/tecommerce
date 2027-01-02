@@ -1,41 +1,34 @@
 'use client';
 
-import { Truck } from 'lucide-react';
 import { useStore } from './StoreProvider';
 
 export function AnnouncementBar() {
   const { lang, setLang, t } = useStore();
 
   return (
-    <div className="bg-light-primary text-light-on-primary py-2 px-4 lg:px-8">
-      <div className="max-w-[1280px] mx-auto flex items-center justify-between gap-4">
-        <p className="font-label text-[11px] font-semibold tracking-wide flex items-center gap-2">
-          <Truck className="w-3.5 h-3.5 text-accent shrink-0" aria-hidden="true" />
-          <span>{t.announcement}</span>
-        </p>
-        <div className="flex items-center gap-1.5 shrink-0">
-          <button
-            type="button"
-            onClick={() => setLang('fr')}
-            className={`font-label text-[11px] font-semibold px-2 py-0.5 rounded-md transition-colors cursor-pointer whitespace-nowrap ${
-              lang === 'fr'
-                ? 'bg-light-surface-container-lowest text-light-primary'
-                : 'text-light-on-primary/80 hover:text-light-on-primary'
-            }`}
-          >
-            FR
-          </button>
-          <button
-            type="button"
-            onClick={() => setLang('ar')}
-            className={`font-label text-[11px] font-semibold px-2 py-0.5 rounded-md transition-colors cursor-pointer whitespace-nowrap ${
-              lang === 'ar'
-                ? 'bg-light-surface-container-lowest text-light-primary'
-                : 'text-light-on-primary/80 hover:text-light-on-primary'
-            }`}
-          >
-            AR
-          </button>
+    <div className="bg-ink text-white">
+      <div className="wrap flex min-h-10 items-center justify-between gap-4 py-1">
+        <p className="text-[13px] font-medium leading-snug">{t.announcement}</p>
+        <div className="flex shrink-0 text-[13px] font-semibold">
+          {(
+            [
+              ['fr', 'FR', 'Français'],
+              ['ar', 'ع', 'العربية'],
+            ] as const
+          ).map(([code, label, name]) => (
+            <button
+              key={code}
+              type="button"
+              onClick={() => setLang(code)}
+              aria-pressed={lang === code}
+              aria-label={name}
+              className={`min-h-8 min-w-9 rounded-full px-2 focus-visible:outline-white ${
+                lang === code ? 'bg-white text-ink' : 'text-white/75 hover:text-white'
+              }`}
+            >
+              {label}
+            </button>
+          ))}
         </div>
       </div>
     </div>

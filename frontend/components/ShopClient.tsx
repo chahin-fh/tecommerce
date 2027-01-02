@@ -1,418 +1,344 @@
 'use client';
 
-import React, { useState, useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { ChevronLeft, ChevronRight, SlidersHorizontal } from 'lucide-react';
-import {
-  CATEGORY_KEYS,
-  normalizeSearch,
-  type CategoryKey,
-} from '@/lib/products';
+import { ChevronDown, SlidersHorizontal } from 'lucide-react';
+import { CATEGORY_KEYS, normalizeSearch, type CategoryKey, type Product } from '@/lib/products';
+import { fmt } from '@/lib/i18n';
 import { useStore } from './StoreProvider';
 import { StoreShell } from './StoreShell';
 import { ProductCard } from './ProductCard';
+import { Panel } from './Panel';
 
 type SortMode = 'popular' | 'price-asc' | 'price-desc' | 'newest';
 
-const COLOR_SWATCHES = [
-  { key: 'noir', label: 'Noir', match: ['Noir', 'Charbon'], bg: 'bg-light-primary', border: '' },
-  {
-    key: 'ecru',
-    label: 'Blanc cassé',
-    match: ['Écru', 'Sable', 'Formule', 'Fini', 'Travertin'],
-    bg: 'bg-light-surface',
-    border: 'border border-light-outline-variant',
-  },
-  { key: 'orange', label: 'Orange', match: ['Terracotta', 'Ambre'], bg: 'bg-accent', border: '' },
-  { key: 'gris', label: 'Gris', match: ['Gris'], bg: 'bg-light-outline', border: '' },
-];
+const PAGE_SIZE = 12;
 
-const SIZE_OPTIONS = ['S', 'M', 'L', 'XL'];
-const ITEMS_PER_PAGE = 6;
+const SORTERS: Record<SortMode, (a: Product, b: Product) => number> = {
+  popular: (a, b) => b.popularity - a.popularity,
+  newest: (a, b) => Number(b.isNew) - Number(a.isNew) || b.popularity - a.popularity,
+  'price-asc': (a, b) => a.price - b.price,
+  'price-desc': (a, b) => b.price - a.price,
+};
+
+const LETTER_SIZES = ['XS', 'S', 'M', 'L', 'XL', 'XXL'];
+const OTHER_SIZE = 1000;
+
+/** Clothing sizes first, then shoe sizes, then everything else. */
+function sizeRank(size: string): number {
+  const letter = LETTER_SIZES.indexOf(size);
+  if (letter >= 0) return letter;
+  return /^\d{2}$/.test(size) ? Number(size) : OTHER_SIZE;
+}
 
 export function ShopClient() {
-  const searchParams = useSearchParams();
-  const paramCategory = searchParams.get('category') as CategoryKey | null;
-  const paramFilter = searchParams.get('filter');
-  const paramQuery = searchParams.get('q') ?? '';
-  const paramKey = `${paramCategory ?? ''}|${paramFilter ?? ''}|${paramQuery}`;
+  const params = useSearchParams();
+  const rawCategory = params.get('category') as CategoryKey | null;
+  const category = rawCategory && CATEGORY_KEYS.includes(rawCategory) ? rawCategory : null;
+  const filter = params.get('filter');
+  const query = (params.get('q') ?? '').trim();
 
+  // Remount on URL changes so size/color/price filters start fresh.
   return (
     <ShopContent
-      key={paramKey}
-      paramCategory={paramCategory}
-      paramFilter={paramFilter}
-      paramQuery={paramQuery}
+      key={`${category}|${filter}|${query}`}
+      category={category}
+      filter={filter}
+      query={query}
     />
   );
 }
 
 function ShopContent({
-  paramCategory,
-  paramFilter,
-  paramQuery,
+  category,
+  filter,
+  query,
 }: {
-  paramCategory: CategoryKey | null;
-  paramFilter: string | null;
-  paramQuery: string;
+  category: CategoryKey | null;
+  filter: string | null;
+  query: string;
 }) {
-  const { lang, products, categories } = useStore();
+  const { lang, t, products, categories } = useStore();
   const router = useRouter();
 
-  const initialCategories: CategoryKey[] =
-    paramCategory && categories.some((c) => c.key === paramCategory)
-      ? [paramCategory]
-      : [...CATEGORY_KEYS];
-
-  const [selectedCategories, setSelectedCategories] = useState<CategoryKey[]>(initialCategories);
-  const [maxPrice, setMaxPrice] = useState<number>(500);
-  const [selectedSize, setSelectedSize] = useState<string | null>(null);
-  const [selectedColor, setSelectedColor] = useState<string | null>(null);
-  const [sortMode, setSortMode] = useState<SortMode>(paramFilter === 'new' ? 'newest' : 'popular');
-  const [page, setPage] = useState<number>(1);
-  const [showMobileFilters, setShowMobileFilters] = useState(false);
-
-  const toggleCategory = (key: CategoryKey) => {
-    setPage(1);
-    setSelectedCategories((prev) =>
-      prev.includes(key) ? prev.filter((k) => k !== key) : [...prev, key]
-    );
-  };
-
-  const resetFilters = () => {
-    setSelectedCategories([...CATEGORY_KEYS]);
-    setMaxPrice(500);
-    setSelectedSize(null);
-    setSelectedColor(null);
-    setSortMode('popular');
-    setPage(1);
-    // Also clear URL-driven filters (category, filter, search) so the button is
-    // never a no-op on /shop?q=... or /shop?filter=...
-    if (paramCategory || paramFilter || paramQuery.trim()) {
-      router.replace('/shop');
-    }
-  };
-
-  const filteredProducts = useMemo(() => {
-    let list = products.filter((p) => {
-      if (selectedCategories.length > 0 && !selectedCategories.includes(p.category)) {
-        return false;
-      }
-      if (selectedCategories.length === 0) {
-        return false;
-      }
-      if (p.price > maxPrice) return false;
-      if (selectedSize && !p.sizes.includes(selectedSize)) return false;
-      if (selectedColor) {
-        const swatch = COLOR_SWATCHES.find((s) => s.key === selectedColor);
-        if (swatch) {
-          const matchesColor = p.colors.some((c) =>
-            swatch.match.some((token) => c.name.toLowerCase().includes(token.toLowerCase()))
-          );
-          if (!matchesColor) return false;
-        }
-      }
-      if (paramFilter === 'flash' && !p.isFlashSale) return false;
-      if (paramFilter === 'best-sellers' && !p.isBestSeller) return false;
-      if (paramFilter === 'new' && !p.isNew) return false;
-      if (paramQuery.trim()) {
-        const q = normalizeSearch(paramQuery.trim());
-        const hit =
-          normalizeSearch(p.name).includes(q) ||
-          normalizeSearch(p.nameAr).includes(q) ||
-          normalizeSearch(p.categoryLabel).includes(q) ||
-          normalizeSearch(p.categoryLabelAr).includes(q) ||
-          normalizeSearch(p.description).includes(q);
-        if (!hit) return false;
-      }
-      return true;
+  // Products selected by the URL. Filter choices are built from this list, so
+  // customers never see a size or color that leads nowhere.
+  const base = useMemo(() => {
+    const q = normalizeSearch(query);
+    return products.filter((p) => {
+      if (category && p.category !== category) return false;
+      if (filter === 'flash' && !p.isFlashSale) return false;
+      if (filter === 'best-sellers' && !p.isBestSeller) return false;
+      if (filter === 'new' && !p.isNew) return false;
+      return (
+        !q ||
+        [p.name, p.nameAr, p.categoryLabel, p.categoryLabelAr, p.description].some((text) =>
+          normalizeSearch(text).includes(q)
+        )
+      );
     });
+  }, [products, category, filter, query]);
 
-    list = [...list].sort((a, b) => {
-      if (sortMode === 'price-asc') return a.price - b.price;
-      if (sortMode === 'price-desc') return b.price - a.price;
-      if (sortMode === 'newest') return Number(b.isNew) - Number(a.isNew) || b.popularity - a.popularity;
-      return b.popularity - a.popularity;
-    });
+  const priceCeiling = Math.ceil(Math.max(0, ...base.map((p) => p.price)) / 10) * 10;
+  const priceFloor = Math.floor(Math.min(priceCeiling, ...base.map((p) => p.price)) / 10) * 10;
 
-    return list;
-  }, [products, selectedCategories, maxPrice, selectedSize, selectedColor, sortMode, paramFilter, paramQuery]);
+  const [maxPrice, setMaxPrice] = useState<number | null>(null);
+  const [size, setSize] = useState<string | null>(null);
+  const [color, setColor] = useState<string | null>(null);
+  const [sort, setSort] = useState<SortMode>(filter === 'new' ? 'newest' : 'popular');
+  const [limit, setLimit] = useState(PAGE_SIZE);
+  const [filtersOpen, setFiltersOpen] = useState(false);
 
-  const totalPages = Math.max(1, Math.ceil(filteredProducts.length / ITEMS_PER_PAGE));
-  const safePage = Math.min(page, totalPages);
-  const pagedProducts = filteredProducts.slice(
-    (safePage - 1) * ITEMS_PER_PAGE,
-    safePage * ITEMS_PER_PAGE
+  const visible = useMemo(
+    () =>
+      base
+        .filter(
+          (p) =>
+            (maxPrice === null || p.price <= maxPrice) &&
+            (!size || p.sizes.includes(size)) &&
+            (!color || p.colors.some((c) => c.name === color))
+        )
+        .sort(SORTERS[sort]),
+    [base, maxPrice, size, color, sort]
   );
 
-  const activeCategory = paramCategory
-    ? categories.find((c) => c.key === paramCategory)
-    : undefined;
+  // Volumes and heights ("30 ml", "24 cm") only make sense inside one category.
+  const sizes = Array.from(new Set(base.filter((p) => p.sizes.length > 1).flatMap((p) => p.sizes)))
+    .filter((s) => category || sizeRank(s) < OTHER_SIZE)
+    .sort((a, b) => sizeRank(a) - sizeRank(b) || a.localeCompare(b, 'fr', { numeric: true }));
+  const colors = Array.from(new Map(base.flatMap((p) => p.colors).map((c) => [c.name, c])).values());
+  const activeCount = [maxPrice, size, color].filter((v) => v !== null).length;
 
-  const pageHeading = paramQuery.trim()
-    ? `Résultats pour "${paramQuery.trim()}"`
-    : activeCategory
+  const clear = () => {
+    setMaxPrice(null);
+    setSize(null);
+    setColor(null);
+  };
+
+  const current = categories.find((c) => c.key === category);
+  const title = query
+    ? fmt(t.resultsFor, { q: query })
+    : current
     ? lang === 'ar'
-      ? activeCategory.nameAr
-      : activeCategory.name
-    : paramFilter === 'flash'
-    ? 'Ventes Flash tecommerce'
-    : paramFilter === 'best-sellers'
-    ? 'Meilleures ventes tecommerce'
-    : paramFilter === 'new'
-    ? 'Nouveautés tecommerce'
-    : 'Toute la sélection tecommerce';
+      ? current.nameAr
+      : current.name
+    : filter === 'flash'
+    ? t.flashSale
+    : filter === 'best-sellers'
+    ? t.bestSellers
+    : filter === 'new'
+    ? t.newArrivals
+    : t.allProducts;
+
+  const count = (n: number) => (n === 1 ? t.article : fmt(t.articles, { n }));
+
+  const tabs = [
+    { href: '/shop', label: t.allProducts, active: !category && !filter && !query },
+    ...categories.map((c) => ({
+      href: `/shop?category=${c.key}`,
+      label: lang === 'ar' ? c.nameAr : c.name,
+      active: category === c.key,
+    })),
+    { href: '/shop?filter=new', label: t.newArrivals, active: filter === 'new' },
+    { href: '/shop?filter=best-sellers', label: t.bestSellers, active: filter === 'best-sellers' },
+    { href: '/shop?filter=flash', label: t.flashSale, active: filter === 'flash' },
+  ];
+
+  const filters = (
+    <div className="flex flex-col gap-8">
+      {sizes.length > 0 && (
+        <fieldset>
+          <legend className="mb-3 font-semibold">{t.size}</legend>
+          <div className="flex flex-wrap gap-2">
+            {sizes.map((s) => (
+              <button
+                key={s}
+                type="button"
+                aria-pressed={size === s}
+                onClick={() => setSize(size === s ? null : s)}
+                className={`min-h-11 min-w-11 rounded-md border px-3 text-[15px] font-medium ${
+                  size === s ? 'border-ink bg-ink text-white' : 'border-line hover:border-ink'
+                }`}
+              >
+                {s}
+              </button>
+            ))}
+          </div>
+        </fieldset>
+      )}
+      {colors.length > 1 && (
+        <fieldset>
+          <legend className="mb-2 font-semibold">{t.color}</legend>
+          <div className="flex flex-col">
+            {colors.map((c) => (
+              <button
+                key={c.name}
+                type="button"
+                aria-pressed={color === c.name}
+                onClick={() => setColor(color === c.name ? null : c.name)}
+                className="flex min-h-10 items-center gap-3 text-start text-[15px]"
+              >
+                <span
+                  style={{ backgroundColor: c.hex }}
+                  className={`size-5 shrink-0 rounded-full border border-ink/15 ${
+                    color === c.name ? 'outline-2 outline-offset-2 outline-ink' : ''
+                  }`}
+                />
+                <span className={color === c.name ? 'font-semibold' : ''}>
+                  {lang === 'ar' ? c.nameAr : c.name}
+                </span>
+              </button>
+            ))}
+          </div>
+        </fieldset>
+      )}
+      {priceCeiling > priceFloor && (
+        <label className="flex flex-col gap-3">
+          <span className="flex justify-between font-semibold">
+            {t.maxPrice}
+            <PriceLabel value={maxPrice ?? priceCeiling} />
+          </span>
+          <input
+            type="range"
+            min={priceFloor}
+            max={priceCeiling}
+            step={5}
+            value={maxPrice ?? priceCeiling}
+            onChange={(e) => {
+              const value = Number(e.target.value);
+              setMaxPrice(value >= priceCeiling ? null : value);
+            }}
+            className="h-6 w-full cursor-pointer accent-ink"
+          />
+        </label>
+      )}
+    </div>
+  );
 
   return (
     <StoreShell>
-      <div className="max-w-[1280px] w-full mx-auto px-4 lg:px-8 py-8 flex flex-col gap-6">
-        {/* Breadcrumb & Title */}
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-4 border-b border-light-outline-variant">
-          <div className="flex flex-col gap-1.5">
-            <nav
-              className="flex items-center gap-1.5 font-body text-xs text-light-on-surface-variant"
-              aria-label="Fil d'Ariane"
-            >
-              <Link href="/" className="hover:text-light-on-surface">
-                Accueil
-              </Link>
-              <span>/</span>
-              <span className="text-light-on-surface">
-                {activeCategory ? (lang === 'ar' ? activeCategory.nameAr : activeCategory.name) : 'Catalogue complet'}
-              </span>
-            </nav>
-            <h1 className="font-headline text-2xl sm:text-3xl font-semibold text-light-on-surface">
-              {pageHeading}
-            </h1>
-            <p className="font-body text-sm text-light-on-surface-variant tabular-nums">
-              {filteredProducts.length} article{filteredProducts.length > 1 ? 's' : ''} disponible
-              {filteredProducts.length > 1 ? 's' : ''} — Livraison 24–48h partout en Tunisie
-            </p>
-          </div>
+      <div className="wrap pt-8 pb-24 lg:pt-12">
+        <h1 className="display text-[clamp(2rem,4vw,3.5rem)]">{title}</h1>
 
-          <div className="flex flex-wrap items-center gap-3">
+        <nav
+          aria-label={t.shop}
+          className="no-scrollbar -mx-[clamp(1rem,3.5vw,3rem)] mt-6 flex gap-2 overflow-x-auto px-[clamp(1rem,3.5vw,3rem)] py-1"
+        >
+          {tabs.map((tab) => (
+            <Link
+              key={tab.href}
+              href={tab.href}
+              aria-current={tab.active ? 'page' : undefined}
+              className={`flex min-h-11 shrink-0 items-center rounded-full px-4 text-[15px] font-medium ${
+                tab.active ? 'bg-ink text-white' : 'bg-stone hover:bg-line'
+              }`}
+            >
+              {tab.label}
+            </Link>
+          ))}
+        </nav>
+
+        <div className="mt-6 flex items-center justify-between gap-4 border-b border-line pb-4">
+          <p className="whitespace-nowrap text-[15px] text-mute tabular-nums" aria-live="polite">
+            {count(visible.length)}
+          </p>
+          <div className="flex items-center gap-2">
             <button
               type="button"
-              onClick={() => setShowMobileFilters((v) => !v)}
-              className="lg:hidden inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border border-light-outline-variant bg-light-surface-container-lowest font-label text-xs font-semibold cursor-pointer"
+              onClick={() => setFiltersOpen(true)}
+              className="flex min-h-11 items-center gap-2 rounded-full border border-line px-4 text-[15px] font-medium lg:hidden"
             >
-              <SlidersHorizontal className="w-4 h-4" />
-              <span>Filtres</span>
+              <SlidersHorizontal className="size-4" aria-hidden="true" />
+              {t.filters}
+              {activeCount > 0 && ` (${activeCount})`}
             </button>
-
-            <label className="flex items-center gap-2">
-              <span className="font-label text-xs font-semibold text-light-on-surface-variant whitespace-nowrap">
-                Trier par
-              </span>
+            <div className="relative">
               <select
-                value={sortMode}
-                onChange={(e) => {
-                  setSortMode(e.target.value as SortMode);
-                  setPage(1);
-                }}
-                className="rounded-xl bg-light-surface-container-lowest border border-light-outline-variant px-3.5 py-2 font-body text-sm text-light-on-surface focus:border-light-primary focus:ring-1 focus:ring-light-primary focus:outline-none"
+                value={sort}
+                onChange={(e) => setSort(e.target.value as SortMode)}
+                aria-label={t.sortBy}
+                className="min-h-11 appearance-none rounded-full border border-line bg-white ps-4 pe-9 text-[15px] max-sm:w-32 font-medium"
               >
-                <option value="popular">Populaires</option>
-                <option value="price-asc">Prix croissant (TND)</option>
-                <option value="price-desc">Prix décroissant (TND)</option>
-                <option value="newest">Nouveautés</option>
+                <option value="popular">{t.sortPopular}</option>
+                <option value="newest">{t.sortNew}</option>
+                <option value="price-asc">{t.sortPriceAsc}</option>
+                <option value="price-desc">{t.sortPriceDesc}</option>
               </select>
-            </label>
+              <ChevronDown
+                className="pointer-events-none absolute end-3.5 top-1/2 size-4 -translate-y-1/2"
+                aria-hidden="true"
+              />
+            </div>
           </div>
         </div>
 
-        {/* Filters Sidebar + Product Grid */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-          {/* Sidebar Filters */}
-          <aside
-            className={`${
-              showMobileFilters ? 'flex' : 'hidden lg:flex'
-            } lg:col-span-3 bg-light-surface-container-lowest border border-light-outline-variant rounded-2xl p-6 flex-col gap-6`}
-          >
-            <div className="flex items-center justify-between">
-              <h2 className="font-title text-lg font-semibold text-light-on-surface">Filtres</h2>
-              <button
-                type="button"
-                onClick={resetFilters}
-                className="font-label text-xs font-semibold text-light-on-surface-variant hover:text-light-on-surface cursor-pointer"
-              >
-                Réinitialiser
-              </button>
+        <div className="grid items-start gap-10 pt-8 lg:grid-cols-[220px_minmax(0,1fr)] lg:gap-14">
+          <aside className="sticky top-28 hidden max-h-[calc(100dvh-8rem)] overflow-y-auto p-1 lg:block">
+            <div className="mb-6 flex min-h-6 items-center justify-between">
+              <h2 className="text-lg font-bold">{t.filters}</h2>
+              {activeCount > 0 && (
+                <button type="button" onClick={clear} className="text-sm underline underline-offset-4">
+                  {t.reset}
+                </button>
+              )}
             </div>
-
-            {/* Category Filter */}
-            <div className="flex flex-col gap-2.5">
-              <h3 className="font-label text-xs font-semibold text-light-on-surface">Catégorie</h3>
-              {categories.map((cat) => (
-                <label
-                  key={cat.key}
-                  className="flex items-center gap-2.5 font-body text-sm text-light-on-surface cursor-pointer"
-                >
-                  <input
-                    type="checkbox"
-                    checked={selectedCategories.includes(cat.key)}
-                    onChange={() => toggleCategory(cat.key)}
-                    className="rounded border-light-outline text-light-primary focus:ring-light-primary w-4 h-4"
-                  />
-                  <span>
-                    {lang === 'ar' ? cat.nameAr : cat.name} ({products.filter((p) => p.category === cat.key).length})
-                  </span>
-                </label>
-              ))}
-            </div>
-
-            {/* Price Slider */}
-            <div className="flex flex-col gap-2.5 pt-4 border-t border-light-outline-variant">
-              <div className="flex items-center justify-between">
-                <h3 className="font-label text-xs font-semibold text-light-on-surface">Prix max</h3>
-                <span className="font-label text-xs font-semibold text-light-on-surface tabular-nums">
-                  {maxPrice} TND
-                </span>
-              </div>
-              <input
-                type="range"
-                min={30}
-                max={500}
-                step={5}
-                value={maxPrice}
-                onChange={(e) => {
-                  setMaxPrice(Number(e.target.value));
-                  setPage(1);
-                }}
-                className="w-full accent-light-primary cursor-pointer"
-              />
-              <div className="flex justify-between font-body text-xs text-light-on-surface-variant tabular-nums">
-                <span>30 TND</span>
-                <span>500 TND</span>
-              </div>
-            </div>
-
-            {/* Size Filter */}
-            <div className="flex flex-col gap-2.5 pt-4 border-t border-light-outline-variant">
-              <h3 className="font-label text-xs font-semibold text-light-on-surface">Taille</h3>
-              <div className="grid grid-cols-4 gap-1.5">
-                {SIZE_OPTIONS.map((sz) => {
-                  const active = selectedSize === sz;
-                  return (
-                    <button
-                      key={sz}
-                      type="button"
-                      onClick={() => {
-                        setSelectedSize((prev) => (prev === sz ? null : sz));
-                        setPage(1);
-                      }}
-                      className={`py-1.5 rounded-lg border font-label text-xs font-semibold transition-colors cursor-pointer ${
-                        active
-                          ? 'border-light-primary bg-light-primary text-light-on-primary'
-                          : 'border-light-outline-variant hover:border-light-primary text-light-on-surface'
-                      }`}
-                    >
-                      {sz}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* Color Swatches */}
-            <div className="flex flex-col gap-2.5 pt-4 border-t border-light-outline-variant">
-              <h3 className="font-label text-xs font-semibold text-light-on-surface">Couleur</h3>
-              <div className="flex items-center gap-2.5">
-                {COLOR_SWATCHES.map((swatch) => {
-                  const active = selectedColor === swatch.key;
-                  return (
-                    <button
-                      key={swatch.key}
-                      type="button"
-                      aria-label={swatch.label}
-                      title={swatch.label}
-                      onClick={() => {
-                        setSelectedColor((prev) => (prev === swatch.key ? null : swatch.key));
-                        setPage(1);
-                      }}
-                      className={`w-7 h-7 rounded-full cursor-pointer transition-all ${swatch.bg} ${
-                        swatch.border
-                      } ${active ? 'ring-2 ring-offset-2 ring-light-primary' : ''}`}
-                    />
-                  );
-                })}
-              </div>
-            </div>
+            {filters}
           </aside>
 
-          {/* Product Grid */}
-          <div className="lg:col-span-9 flex flex-col gap-6">
-            {pagedProducts.length === 0 ? (
-              <div className="bg-light-surface-container-lowest border border-light-outline-variant rounded-2xl p-12 text-center flex flex-col items-center gap-4">
-                <p className="font-headline text-xl font-semibold text-light-on-surface">
-                  {paramQuery.trim()
-                    ? `Aucun résultat pour "${paramQuery.trim()}"`
-                    : 'Aucun produit ne correspond à ces filtres'}
-                </p>
-                <p className="font-body text-sm text-light-on-surface-variant max-w-md">
-                  {paramQuery.trim()
-                    ? 'Vérifiez l’orthographe ou essayez un autre mot-clé, par exemple « hoodie » ou « sérum ».'
-                    : 'Ajustez votre budget maximum ou réinitialisez les filtres pour afficher toute la collection tecommerce.'}
-                </p>
-                <button
-                  type="button"
-                  onClick={resetFilters}
-                  className="px-5 py-2.5 rounded-xl bg-light-primary text-light-on-primary font-label text-sm font-semibold hover:bg-light-primary-container cursor-pointer"
-                >
-                  Réinitialiser les filtres
-                </button>
-              </div>
-            ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 items-stretch">
-                {pagedProducts.map((product) => (
-                  <ProductCard key={product.id} product={product} showWishlist={true} />
+          {visible.length === 0 ? (
+            <div className="bg-stone p-8 lg:p-12">
+              <h2 className="display text-2xl">{t.noResults}</h2>
+              <p className="mt-2 mb-6 max-w-[50ch] text-mute">{t.noResultsSub}</p>
+              <button
+                type="button"
+                onClick={() => (activeCount > 0 ? clear() : router.push('/shop'))}
+                className="btn btn-ink"
+              >
+                {activeCount > 0 ? t.reset : t.allProducts}
+              </button>
+            </div>
+          ) : (
+            <div>
+              <div className="grid grid-cols-2 gap-x-4 gap-y-10 md:grid-cols-3 lg:gap-x-6 lg:gap-y-12">
+                {visible.slice(0, limit).map((product) => (
+                  <ProductCard key={product.id} product={product} sizes="(max-width: 768px) 50vw, 30vw" />
                 ))}
               </div>
-            )}
-
-            {/* Pagination */}
-            {totalPages > 1 && (
-              <div className="flex items-center justify-center gap-2 pt-4">
-                <button
-                  type="button"
-                  disabled={safePage === 1}
-                  onClick={() => setPage((p) => Math.max(1, p - 1))}
-                  aria-label="Page précédente"
-                  className="w-10 h-10 rounded-xl border border-light-outline-variant bg-light-surface-container-lowest flex items-center justify-center hover:bg-light-surface-container-low disabled:opacity-40 cursor-pointer"
-                >
-                  <ChevronLeft className="w-4 h-4" aria-hidden="true" />
-                </button>
-
-                {Array.from({ length: totalPages }, (_, idx) => idx + 1).map((pageNum) => (
-                  <button
-                    key={pageNum}
-                    type="button"
-                    onClick={() => setPage(pageNum)}
-                    className={`w-10 h-10 rounded-xl font-label text-sm font-semibold transition-colors cursor-pointer ${
-                      safePage === pageNum
-                        ? 'bg-light-primary text-light-on-primary'
-                        : 'border border-light-outline-variant bg-light-surface-container-lowest hover:bg-light-surface-container-low'
-                    }`}
-                  >
-                    {pageNum}
+              {visible.length > limit && (
+                <div className="mt-12 flex justify-center">
+                  <button type="button" onClick={() => setLimit((n) => n + PAGE_SIZE)} className="btn btn-line">
+                    {fmt(t.seeResults, { n: Math.min(PAGE_SIZE, visible.length - limit) })}
                   </button>
-                ))}
-
-                <button
-                  type="button"
-                  disabled={safePage === totalPages}
-                  onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                  aria-label="Page suivante"
-                  className="w-10 h-10 rounded-xl border border-light-outline-variant bg-light-surface-container-lowest flex items-center justify-center hover:bg-light-surface-container-low disabled:opacity-40 cursor-pointer"
-                >
-                  <ChevronRight className="w-4 h-4" aria-hidden="true" />
-                </button>
-              </div>
-            )}
-          </div>
+                </div>
+              )}
+            </div>
+          )}
         </div>
       </div>
+
+      <Panel
+        open={filtersOpen}
+        onClose={() => setFiltersOpen(false)}
+        title={t.filters}
+        footer={
+          <div className="grid grid-cols-2 gap-3">
+            <button type="button" onClick={clear} disabled={activeCount === 0} className="btn btn-line px-3">
+              {t.reset}
+            </button>
+            <button type="button" onClick={() => setFiltersOpen(false)} className="btn btn-ink px-3">
+              {fmt(t.seeResults, { n: visible.length })}
+            </button>
+          </div>
+        }
+      >
+        {filters}
+      </Panel>
     </StoreShell>
   );
+}
+
+function PriceLabel({ value }: { value: number }) {
+  const { money } = useStore();
+  return <span className="tabular-nums">{money(value)}</span>;
 }

@@ -14,9 +14,9 @@
   ],
   "scripts": {
     "build": "medusa build",
-    "seed": "medusa exec ./src/scripts/seed.ts",
-    "seed:promotions": "medusa exec ./src/scripts/seed-promotions.ts",
-    "start": "medusa start",
+    "setup": "medusa exec ./src/scripts/setup-store.ts",
+    "clean:demo": "medusa exec ./src/scripts/clean-demo.ts",
+    "start": "cp .env .medusa/server/.env 2>/dev/null; cd .medusa/server && medusa start",
     "dev": "medusa develop",
     "test:integration:http": "TEST_TYPE=integration:http NODE_OPTIONS=--experimental-vm-modules jest --silent=false --runInBand --forceExit",
     "test:integration:modules": "TEST_TYPE=integration:modules NODE_OPTIONS=--experimental-vm-modules jest --silent=false --runInBand --forceExit",

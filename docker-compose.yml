@@ -1,0 +1,105 @@
+name: tecommerce
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: medusa
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Lancez ./deploy.sh}
+      POSTGRES_DB: medusa
+    volumes:
+      - postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U medusa -d medusa"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory-policy", "noeviction"]
+    volumes:
+      - redis:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  backend:
+    build: ./backend
+    restart: unless-stopped
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+    environment:
+      DATABASE_URL: postgres://medusa:${POSTGRES_PASSWORD}@postgres:5432/medusa?sslmode=disable
+      REDIS_URL: redis://redis:6379
+      MEDUSA_BACKEND_URL: ${API_URL:?API_URL manque dans .env}
+      STORE_CORS: ${SITE_URL:?SITE_URL manque dans .env}
+      ADMIN_CORS: ${API_URL}
+      AUTH_CORS: ${API_URL},${SITE_URL}
+      JWT_SECRET: ${JWT_SECRET:?Lancez ./deploy.sh}
+      COOKIE_SECRET: ${COOKIE_SECRET:?Lancez ./deploy.sh}
+    volumes:
+      - uploads:/app/static
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:9000/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 180s
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        NEXT_PUBLIC_MEDUSA_BACKEND_URL: ${API_URL}
+        NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY: ${PUBLISHABLE_KEY:-}
+        NEXT_PUBLIC_SITE_URL: ${SITE_URL}
+        NEXT_PUBLIC_WHATSAPP_NUMBER: ${WHATSAPP_NUMBER:-}
+    restart: unless-stopped
+    depends_on:
+      backend: { condition: service_healthy }
+    environment:
+      # Private address, used for server-side requests only.
+      MEDUSA_BACKEND_URL: http://backend:9000
+      ADMIN_DASHBOARD_PASSWORD: ${ADMIN_PASSWORD:?ADMIN_PASSWORD manque dans .env}
+      ADMIN_SESSION_SECRET: ${ADMIN_SESSION_SECRET:?Lancez ./deploy.sh}
+      MEDUSA_ADMIN_EMAIL: ${ADMIN_EMAIL:?ADMIN_EMAIL manque dans .env}
+      MEDUSA_ADMIN_PASSWORD: ${ADMIN_PASSWORD}
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 20s
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on: [frontend, backend]
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      SITE_URL: ${SITE_URL}
+      API_URL: ${API_URL}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    networks:
+      default:
+        # Containers reach the public API address without leaving the server.
+        aliases:
+          - ${API_HOST:-api.internal}
+
+volumes:
+  postgres:
+  redis:
+  uploads:
+  caddy_data:
+  caddy_config:

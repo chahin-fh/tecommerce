@@ -1,105 +1,55 @@
 'use client';
 
 import Link from 'next/link';
+import { INSTAGRAM_HANDLE, INSTAGRAM_URL } from '@/lib/site';
 import { useStore } from './StoreProvider';
+import { Logo } from './Logo';
 
 export function Footer() {
-  const { setAccountOpen, setInfoModal } = useStore();
+  const { lang, t, categories, setAccountOpen, setInfoModal } = useStore();
+  const link = 'text-start text-[15px] text-white/75 hover:text-white focus-visible:outline-white';
+  const heading = 'mb-1 font-semibold';
 
   return (
-    <footer className="bg-light-primary text-light-on-primary pt-12 pb-8 px-4 lg:px-8">
-      <div className="max-w-[1280px] mx-auto grid grid-cols-1 md:grid-cols-4 gap-8 pb-10 border-b border-light-on-primary/15">
-        <div className="flex flex-col gap-4">
-          <Link href="/" className="font-display text-2xl font-semibold tracking-tight text-light-on-primary">
-            tecommerce<span className="text-accent">.</span>
-          </Link>
-          <p className="font-body text-xs leading-relaxed text-light-on-primary-container">
-            Concept store tunisien. Streetwear, cosmétiques, tech et déco livrés partout en Tunisie.
-          </p>
+    <footer className="bg-ink text-white">
+      <div className="wrap grid grid-cols-2 gap-x-6 gap-y-10 pt-16 pb-12 lg:grid-cols-[2fr_1fr_1fr_1fr]">
+        <div className="col-span-2 flex max-w-sm flex-col items-start gap-4 lg:col-span-1">
+          <Logo className="text-3xl!" />
+          <p className="text-[15px] leading-relaxed text-white/75">{t.footerAbout}</p>
         </div>
 
-        <div className="flex flex-col gap-2.5">
-          <h3 className="font-title text-base font-semibold text-light-on-primary">Boutique</h3>
-          <Link
-            href="/shop?category=streetwear"
-            className="font-body text-xs text-light-on-primary-container hover:text-light-on-primary transition-colors"
-          >
-            Streetwear
-          </Link>
-          <Link
-            href="/shop?category=cosmetiques"
-            className="font-body text-xs text-light-on-primary-container hover:text-light-on-primary transition-colors"
-          >
-            Cosmétiques
-          </Link>
-          <Link
-            href="/shop?category=electronique"
-            className="font-body text-xs text-light-on-primary-container hover:text-light-on-primary transition-colors"
-          >
-            Électronique
-          </Link>
-          <Link
-            href="/shop?category=deco"
-            className="font-body text-xs text-light-on-primary-container hover:text-light-on-primary transition-colors"
-          >
-            Déco Maison
-          </Link>
+        <div className="flex flex-col items-start gap-3">
+          <h2 className={heading}>{t.shop}</h2>
+          <Link href="/shop" className={link}>{t.allProducts}</Link>
+          {categories.map((c) => (
+            <Link key={c.key} href={`/shop?category=${c.key}`} className={link}>
+              {lang === 'ar' ? c.nameAr : c.name}
+            </Link>
+          ))}
         </div>
 
-        <div className="flex flex-col gap-2.5">
-          <h3 className="font-title text-base font-semibold text-light-on-primary">Aide &amp; Suivi</h3>
-          <button
-            type="button"
-            onClick={() => setAccountOpen(true)}
-            className="text-left font-body text-xs text-light-on-primary-container hover:text-light-on-primary transition-colors cursor-pointer"
-          >
-            Suivre ma commande
-          </button>
-          <button
-            type="button"
-            onClick={() => setInfoModal('shipping')}
-            className="text-left font-body text-xs text-light-on-primary-container hover:text-light-on-primary transition-colors cursor-pointer"
-          >
-            Livraison 24–48h
-          </button>
-          <button
-            type="button"
-            onClick={() => setInfoModal('returns')}
-            className="text-left font-body text-xs text-light-on-primary-container hover:text-light-on-primary transition-colors cursor-pointer"
-          >
-            Retours sous 7 jours
-          </button>
-          <button
-            type="button"
-            onClick={() => setInfoModal('whatsapp')}
-            className="text-left font-body text-xs text-light-on-primary-container hover:text-light-on-primary transition-colors cursor-pointer"
-          >
-            Support WhatsApp (+216)
-          </button>
+        <div className="flex flex-col items-start gap-3">
+          <h2 className={heading}>{t.help}</h2>
+          <button type="button" onClick={() => setAccountOpen(true)} className={link}>{t.account}</button>
+          <button type="button" onClick={() => setInfoModal('shipping')} className={link}>{t.infoShipping}</button>
+          <button type="button" onClick={() => setInfoModal('returns')} className={link}>{t.infoReturns}</button>
+          <button type="button" onClick={() => setInfoModal('whatsapp')} className={link}>WhatsApp</button>
         </div>
 
-        <div className="flex flex-col gap-3">
-          <h3 className="font-title text-base font-semibold text-light-on-primary">Paiements acceptés</h3>
-          <div className="flex flex-wrap gap-1.5">
-            <span className="px-2.5 py-1 rounded-lg bg-light-primary-container font-label text-[11px] font-semibold">
-              Paiement à la livraison
-            </span>
-            <span className="px-2.5 py-1 rounded-lg bg-light-primary-container font-label text-[11px] font-semibold">
-              Konnect
-            </span>
-            <span className="px-2.5 py-1 rounded-lg bg-light-primary-container font-label text-[11px] font-semibold">
-              Flouci
-            </span>
-            <span className="px-2.5 py-1 rounded-lg bg-light-primary-container font-label text-[11px] font-semibold">
-              Visa / Mastercard
-            </span>
-          </div>
+        <div className="col-span-2 flex flex-col items-start gap-3 sm:col-span-1">
+          <h2 className={heading}>{t.followUs}</h2>
+          <a href={INSTAGRAM_URL} target="_blank" rel="noreferrer" dir="ltr" className={link}>
+            @{INSTAGRAM_HANDLE}
+          </a>
         </div>
       </div>
-
-      <div className="max-w-[1280px] mx-auto pt-6 flex flex-col sm:flex-row items-center justify-between gap-4 font-body text-xs text-light-on-primary-container">
-        <span>© 2026 tecommerce Tunisie. Tous droits réservés.</span>
-        <span>Les Berges du Lac 2, Tunis</span>
+      <div className="wrap">
+        <div className="flex flex-wrap justify-between gap-x-6 gap-y-2 border-t border-white/20 py-6 text-sm text-white/75">
+          <span suppressHydrationWarning>
+            © {new Date().getFullYear()} tecommerce. {t.rights}
+          </span>
+          <span>{t.address}</span>
+        </div>
       </div>
     </footer>
   );

@@ -14,13 +14,14 @@ import {
 import { formatTnd } from '@/lib/products';
 import type { AdminProduct } from '@/lib/admin/medusa-admin';
 import {
-  getLowestTndPrice,
+  getLowestTndPrice, getTotalStock,
   productStatusLabel,
 } from '@/lib/admin/labels';
 
 type StatusFilter = 'all' | 'published' | 'draft';
 
-function stockBadgeClass(stock: number): string {
+function stockBadgeClass(stock: number | null): string {
+  if (stock === null) return 'bg-light-surface-container-high text-light-on-surface-variant';
   if (stock <= 0) return 'bg-light-error-container text-light-on-error-container';
   if (stock <= 5) return 'bg-light-secondary-container text-light-on-secondary-container';
   return 'bg-light-surface-container-high text-light-on-surface';
@@ -163,7 +164,7 @@ export function ProductsClient({ initialProducts }: { initialProducts: AdminProd
               <tbody className="divide-y divide-light-outline-variant">
                 {filtered.map((product) => {
                   const price = getLowestTndPrice(product);
-                  const stock = Number(product.metadata?.stock_count ?? 0);
+                  const stock = getTotalStock(product);
                   const isPublished = product.status === 'published';
                   return (
                     <tr key={product.id} className="hover:bg-light-surface-container-low/40">
@@ -214,7 +215,7 @@ export function ProductsClient({ initialProducts }: { initialProducts: AdminProd
                             stock
                           )}`}
                         >
-                          {stock} en stock
+                          {stock === null ? 'Non suivi' : `${stock} en stock`}
                         </span>
                       </td>
                       <td className="px-5 py-3.5 text-right">
@@ -273,7 +274,7 @@ function ProductEditModal({
   const [price, setPrice] = useState(
     getLowestTndPrice(product) !== null ? String(getLowestTndPrice(product)) : ''
   );
-  const [stock, setStock] = useState(String(Number(metadata.stock_count ?? 0)));
+  const [stock, setStock] = useState('');
   const [originalPrice, setOriginalPrice] = useState(
     metadata.original_price !== null && metadata.original_price !== undefined
       ? String(metadata.original_price)
@@ -293,7 +294,7 @@ function ProductEditModal({
       return;
     }
     const stockNum = Number(stock);
-    if (stock.trim() === '' || !Number.isFinite(stockNum) || stockNum < 0) {
+    if (!Number.isFinite(stockNum) || stockNum < 0) {
       setError('Entrez un stock valide.');
       return;
     }
@@ -315,7 +316,8 @@ function ProductEditModal({
         body: JSON.stringify({
           status,
           price: priceNum,
-          stockCount: Math.floor(stockNum),
+          // Left empty: keep the stock of each variant as it is.
+          ...(stock.trim() === '' ? {} : { stockCount: Math.floor(stockNum) }),
           originalPrice: originalPriceValue,
           isNew,
           isBestSeller,
@@ -425,17 +427,20 @@ function ProductEditModal({
 
             <label className="flex flex-col gap-1.5">
               <span className="font-label text-xs font-semibold text-light-on-surface">
-                Stock
+                Nouveau stock par variante
               </span>
               <input
                 type="number"
                 min="0"
                 step="1"
-                required
                 value={stock}
+                placeholder="Inchangé"
                 onChange={(e) => setStock(e.target.value)}
                 className="w-full rounded-xl bg-light-surface-container-lowest border border-light-outline-variant px-4 py-2.5 font-body text-sm text-light-on-surface tabular-nums focus:border-light-primary focus:ring-1 focus:ring-light-primary focus:outline-none"
               />
+              <span className="font-body text-[11px] text-light-on-surface-variant">
+                Laissez vide pour ne rien changer. Actuellement : {getTotalStock(product) ?? 'non suivi'} au total.
+              </span>
             </label>
           </div>
 

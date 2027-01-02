@@ -1,415 +1,387 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import {
-  ArrowRight,
-  Zap,
-  Banknote,
-  ShieldCheck,
-  MessageCircle,
-  ChevronLeft,
-  ChevronRight,
-  Timer,
-} from 'lucide-react';
+import { ArrowRight, ChevronLeft, ChevronRight } from 'lucide-react';
 import { STORE_IMAGES } from '@/lib/assets';
+import { DISPATCH_CUTOFF_HOUR } from '@/lib/site';
+import { fmt } from '@/lib/i18n';
+import { subscribeNewsletter } from '@/lib/medusa';
 import { useStore } from './StoreProvider';
 import { StoreShell } from './StoreShell';
 import { ProductCard } from './ProductCard';
 
+const WELCOME_CODE = 'TECOMMERCE10';
+
 export function HomepageClient() {
-  const { lang, t, setInfoModal, showToast, products, categories } = useStore();
+  const { lang, t, products, categories } = useStore();
 
-  // Best-seller carousel paging (4 items per view)
-  const bestSellers = products.filter((p) => p.isBestSeller);
-  const [bsPage, setBsPage] = useState(0);
-  const totalBsPages = Math.max(1, Math.ceil(bestSellers.length / 4));
-  const visibleBestSellers = bestSellers.slice(bsPage * 4, bsPage * 4 + 4);
-
-  // Pad if second page has fewer than 4 items
-  const paddedBestSellers =
-    visibleBestSellers.length < 4 && bestSellers.length >= 4
-      ? bestSellers.slice(bestSellers.length - 4)
-      : visibleBestSellers;
-
+  const bestSellers = products
+    .filter((p) => p.isBestSeller)
+    .sort((a, b) => b.popularity - a.popularity);
   const newArrivals = products.filter((p) => p.isNew).slice(0, 4);
-
-  // Live Flash Sale Countdown (starts at 04:38:12 matching Stitch design)
-  const [secondsLeft, setSecondsLeft] = useState(4 * 3600 + 38 * 60 + 12);
-  useEffect(() => {
-    const interval = setInterval(() => {
-      setSecondsLeft((prev) => (prev > 0 ? prev - 1 : 4 * 3600 + 38 * 60 + 12));
-    }, 1000);
-    return () => clearInterval(interval);
-  }, []);
-
-  const cdHours = String(Math.floor(secondsLeft / 3600)).padStart(2, '0');
-  const cdMins = String(Math.floor((secondsLeft % 3600) / 60)).padStart(2, '0');
-  const cdSecs = String(secondsLeft % 60).padStart(2, '0');
-
-  // Newsletter state
-  const [email, setEmail] = useState('');
-  const [subscribed, setSubscribed] = useState(false);
-
-  const handleNewsletter = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!email.trim()) return;
-    setSubscribed(true);
-    setEmail('');
-    showToast('Bienvenue chez tecommerce ! Utilisez le code TECOMMERCE10 (-10%)');
-  };
 
   return (
     <StoreShell>
-      <div className="flex flex-col gap-16 pb-16">
-        {/* Hero Banner */}
-        <section className="max-w-[1280px] w-full mx-auto px-4 lg:px-8 pt-6">
-          <div className="relative rounded-3xl overflow-hidden bg-light-primary text-light-on-primary grid grid-cols-1 lg:grid-cols-12 items-stretch min-h-[520px]">
-            <div className="lg:col-span-6 p-8 lg:p-12 flex flex-col justify-center gap-6 z-10">
-              <span className="inline-flex self-start items-center gap-1.5 px-3 py-1 rounded-md bg-accent text-on-accent font-label text-xs font-semibold">
-                {t.heroTag}
-              </span>
-              <h1 className="font-display text-3xl sm:text-4xl lg:text-5xl font-bold leading-tight tracking-tight text-light-on-primary text-balance">
-                {t.heroTitle}
-              </h1>
-              <p className="font-body text-base text-light-on-primary-container max-w-prose leading-relaxed">
-                {t.heroSubtitle}
-              </p>
-              <div className="flex flex-wrap items-center gap-4 pt-1">
-                <Link
-                  href="#best-sellers"
-                  className="inline-flex items-center justify-center gap-2 bg-accent text-on-accent px-6 py-3.5 rounded-xl font-label text-sm font-semibold transition-opacity hover:opacity-90 whitespace-nowrap"
-                >
-                  <span>{t.heroPrimaryCta}</span>
-                  <ArrowRight className="w-4 h-4" aria-hidden="true" />
-                </Link>
-                <Link
-                  href="/shop"
-                  className="inline-flex items-center justify-center gap-2 bg-light-surface-container-lowest/10 text-light-on-primary border border-light-on-primary/20 px-6 py-3.5 rounded-xl font-label text-sm font-semibold hover:bg-light-surface-container-lowest/20 transition-colors whitespace-nowrap"
-                >
-                  <span>{t.heroSecondaryCta}</span>
-                </Link>
-              </div>
-            </div>
-            <div className="lg:col-span-6 h-full min-h-[340px] lg:min-h-[520px] relative">
+      <section className="grid bg-accent text-on-accent lg:min-h-[640px] lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
+        <div className="order-2 flex flex-col justify-center gap-6 px-[clamp(1rem,3.5vw,3rem)] py-10 lg:order-none lg:py-16 min-[1440px]:ps-[calc((100vw-1440px)/2+3rem)]">
+          <h1 className="display text-[clamp(2.25rem,4.6vw,4.5rem)]">{t.heroTitle}</h1>
+          <p className="max-w-[46ch] text-lg leading-relaxed">{t.heroSubtitle}</p>
+          <div className="flex flex-wrap gap-3">
+            <Link href="/shop" className="btn btn-ink">
+              {t.heroPrimaryCta}
+              <ArrowRight className="flip-rtl size-4" aria-hidden="true" />
+            </Link>
+            <Link href="/shop?filter=new" className="btn btn-line">
+              {t.heroSecondaryCta}
+            </Link>
+          </div>
+        </div>
+        <div className="relative aspect-[5/4] lg:aspect-auto">
+          <Image
+            src={STORE_IMAGES.heroEditorial}
+            alt=""
+            fill
+            priority
+            placeholder="blur"
+            sizes="(max-width: 1024px) 100vw, 55vw"
+            className="object-cover object-[52%_20%]"
+          />
+        </div>
+      </section>
+
+      <Perks />
+
+      {products.length === 0 && <NoProducts />}
+
+      {bestSellers.length > 0 && (
+        <Carousel title={t.bestSellers} subtitle={t.bestSellersSub}>
+          {bestSellers.map((product) => (
+            <li
+              key={product.id}
+              className="w-[calc(50%-0.5rem)] shrink-0 snap-start md:w-[calc(33.333%-1rem)] lg:w-[calc(25%-1.125rem)]"
+            >
+              <ProductCard product={product} />
+            </li>
+          ))}
+        </Carousel>
+      )}
+
+      <section className="wrap pt-20 lg:pt-28">
+        <h2 className="display mb-8 text-3xl lg:text-4xl">{t.ourUniverses}</h2>
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:grid-rows-2 lg:gap-4">
+          {categories.map((cat, i) => (
+            <Link
+              key={cat.key}
+              href={`/shop?category=${cat.key}`}
+              className={`group relative overflow-hidden bg-stone ${
+                [
+                  'col-span-2 aspect-[4/3] lg:row-span-2 lg:aspect-auto lg:min-h-[620px]',
+                  'aspect-[4/5] lg:aspect-auto',
+                  'aspect-[4/5] lg:aspect-auto',
+                  'col-span-2 aspect-[2/1] lg:aspect-auto',
+                ][i]
+              }`}
+            >
               <Image
-                src={STORE_IMAGES.heroEditorial}
-                alt="Collection tecommerce Streetwear et Audio à Tunis"
+                src={cat.image}
+                alt=""
                 fill
-                priority
-                sizes="(max-width: 1024px) 100vw, 50vw"
-                className="object-cover"
+                placeholder="blur"
+                sizes={i === 0 ? '(max-width: 1024px) 100vw, 50vw' : '(max-width: 1024px) 50vw, 33vw'}
+                className="object-cover transition-transform duration-700 group-hover:scale-[1.03]"
               />
-            </div>
-          </div>
-        </section>
-
-        {/* Trust Badges Strip */}
-        <section className="max-w-[1280px] w-full mx-auto px-4 lg:px-8">
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <button
-              type="button"
-              onClick={() => setInfoModal('shipping')}
-              className="text-left bg-light-surface-container-lowest border border-light-outline-variant rounded-2xl p-4 flex items-center gap-4 hover:border-light-primary transition-colors cursor-pointer"
-            >
-              <div className="w-11 h-11 rounded-xl bg-light-surface-container-low flex items-center justify-center shrink-0">
-                <Zap className="w-5 h-5 text-light-primary" aria-hidden="true" />
-              </div>
-              <div>
-                <h2 className="font-title text-base font-semibold text-light-on-surface">
-                  Livraison 24–48h
-                </h2>
-                <p className="font-body text-xs text-light-on-surface-variant">Partout en Tunisie</p>
-              </div>
-            </button>
-
-            <Link
-              href="/checkout"
-              className="bg-light-surface-container-lowest border border-light-outline-variant rounded-2xl p-4 flex items-center gap-4 hover:border-light-primary transition-colors"
-            >
-              <div className="w-11 h-11 rounded-xl bg-light-surface-container-low flex items-center justify-center shrink-0">
-                <Banknote className="w-5 h-5 text-light-primary" aria-hidden="true" />
-              </div>
-              <div>
-                <h2 className="font-title text-base font-semibold text-light-on-surface">
-                  Paiement à la livraison
-                </h2>
-                <p className="font-body text-xs text-light-on-surface-variant">
-                  Espèces ou carte à la porte
-                </p>
-              </div>
+              <span className="absolute inset-x-0 bottom-0 h-1/2 bg-linear-to-t from-ink/75 to-transparent" />
+              <span className="absolute inset-x-0 bottom-0 p-4 text-white lg:p-6">
+                <span className={`display block ${i === 0 ? 'text-3xl lg:text-5xl' : 'text-xl lg:text-2xl'}`}>
+                  {lang === 'ar' ? cat.nameAr : cat.name}
+                </span>
+                <span className="mt-1 block text-sm lg:text-[15px]">
+                  {lang === 'ar' ? cat.subtitleAr : cat.subtitle}
+                </span>
+              </span>
             </Link>
+          ))}
+        </div>
+      </section>
 
-            <button
-              type="button"
-              onClick={() => setInfoModal('returns')}
-              className="text-left bg-light-surface-container-lowest border border-light-outline-variant rounded-2xl p-4 flex items-center gap-4 hover:border-light-primary transition-colors cursor-pointer"
-            >
-              <div className="w-11 h-11 rounded-xl bg-light-surface-container-low flex items-center justify-center shrink-0">
-                <ShieldCheck className="w-5 h-5 text-light-primary" aria-hidden="true" />
-              </div>
-              <div>
-                <h2 className="font-title text-base font-semibold text-light-on-surface">
-                  Retour sous 7 jours
-                </h2>
-                <p className="font-body text-xs text-light-on-surface-variant">
-                  Échange simple &amp; gratuit
-                </p>
-              </div>
-            </button>
+      <Deal />
 
-            <button
-              type="button"
-              onClick={() => setInfoModal('whatsapp')}
-              className="text-left bg-light-surface-container-lowest border border-light-outline-variant rounded-2xl p-4 flex items-center gap-4 hover:border-light-primary transition-colors cursor-pointer"
-            >
-              <div className="w-11 h-11 rounded-xl bg-success-container flex items-center justify-center shrink-0">
-                <MessageCircle className="w-5 h-5 text-on-success-container" aria-hidden="true" />
-              </div>
-              <div>
-                <h2 className="font-title text-base font-semibold text-light-on-surface">
-                  Support WhatsApp
-                </h2>
-                <p className="font-body text-xs text-light-on-surface-variant">Réponse rapide 7j/7</p>
-              </div>
-            </button>
-          </div>
-        </section>
-
-        {/* Featured Categories Grid */}
-        <section id="categories" className="max-w-[1280px] w-full mx-auto px-4 lg:px-8 flex flex-col gap-6">
-          <div className="flex items-end justify-between gap-4">
-            <div>
-              <h2 className="font-headline text-2xl sm:text-3xl font-semibold text-light-on-surface">
-                {t.ourUniverses}
-              </h2>
-              <p className="font-body text-sm text-light-on-surface-variant mt-1">
-                {t.ourUniversesSub}
-              </p>
-            </div>
-            <Link
-              href="/shop"
-              className="font-label text-sm font-semibold text-light-on-surface hover:underline inline-flex items-center gap-1 whitespace-nowrap shrink-0"
-            >
-              <span>{t.seeAll}</span>
-              <ArrowRight className="w-4 h-4" aria-hidden="true" />
+      {newArrivals.length > 0 && (
+        <section className="wrap pt-20 lg:pt-28">
+          <SectionHead title={t.newArrivals} subtitle={t.newArrivalsSub}>
+            <Link href="/shop?filter=new" className="shrink-0 font-semibold underline underline-offset-4">
+              {t.seeAll}
             </Link>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 items-stretch">
-            {categories.map((cat) => (
-              <Link
-                key={cat.key}
-                href={`/shop?category=${cat.key}`}
-                className="group bg-light-surface-container-lowest border border-light-outline-variant rounded-2xl p-4 flex flex-col gap-4 transition-shadow duration-300 hover:shadow-md h-full"
-              >
-                <div className="relative aspect-[4/3] rounded-xl bg-light-surface-container-low overflow-hidden">
-                  <Image
-                    src={cat.image}
-                    alt={lang === 'ar' ? cat.nameAr : cat.name}
-                    fill
-                    sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
-                    className="object-cover transition-transform duration-300 group-hover:scale-105"
-                  />
-                </div>
-                <div className="flex items-center justify-between">
-                  <div>
-                    <h3 className="font-title text-lg font-semibold text-light-on-surface">
-                      {lang === 'ar' ? cat.nameAr : cat.name}
-                    </h3>
-                    <p className="font-body text-xs text-light-on-surface-variant">
-                      {lang === 'ar' ? cat.countLabelAr : cat.countLabel}
-                    </p>
-                  </div>
-                  <ArrowRight className="w-5 h-5 text-light-on-surface" aria-hidden="true" />
-                </div>
-              </Link>
-            ))}
-          </div>
-        </section>
-
-        {/* Best Sellers */}
-        <section id="best-sellers" className="max-w-[1280px] w-full mx-auto px-4 lg:px-8 flex flex-col gap-6">
-          <div className="flex items-end justify-between gap-4">
-            <div>
-              <h2 className="font-headline text-2xl sm:text-3xl font-semibold text-light-on-surface">
-                {t.bestSellers}
-              </h2>
-              <p className="font-body text-sm text-light-on-surface-variant mt-1">
-                {t.bestSellersSub}
-              </p>
-            </div>
-            <div className="flex items-center gap-2 shrink-0">
-              <button
-                type="button"
-                onClick={() => setBsPage((p) => (p - 1 + totalBsPages) % totalBsPages)}
-                aria-label="Précédent"
-                className="w-10 h-10 rounded-full border border-light-outline-variant bg-light-surface-container-lowest flex items-center justify-center hover:bg-light-surface-container-low cursor-pointer transition-colors"
-              >
-                <ChevronLeft className="w-5 h-5" aria-hidden="true" />
-              </button>
-              <button
-                type="button"
-                onClick={() => setBsPage((p) => (p + 1) % totalBsPages)}
-                aria-label="Suivant"
-                className="w-10 h-10 rounded-full border border-light-outline-variant bg-light-surface-container-lowest flex items-center justify-center hover:bg-light-surface-container-low cursor-pointer transition-colors"
-              >
-                <ChevronRight className="w-5 h-5" aria-hidden="true" />
-              </button>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 items-stretch">
-            {paddedBestSellers.map((product) => (
+          </SectionHead>
+          <div className="grid grid-cols-2 gap-x-4 gap-y-10 lg:grid-cols-4 lg:gap-x-6">
+            {newArrivals.map((product) => (
               <ProductCard key={product.id} product={product} />
             ))}
           </div>
         </section>
+      )}
 
-        {/* Flash Sale Promo Banner */}
-        <section id="flash-sale" className="max-w-[1280px] w-full mx-auto px-4 lg:px-8">
-          <div className="rounded-3xl overflow-hidden bg-light-primary text-light-on-primary grid grid-cols-1 lg:grid-cols-12 items-stretch">
-            <div className="lg:col-span-6 p-8 lg:p-12 flex flex-col justify-center gap-5">
-              <span className="inline-flex self-start items-center gap-1.5 px-3 py-1 rounded-md bg-accent text-on-accent font-label text-xs font-semibold">
-                <Timer className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>{t.flashTag}</span>
-              </span>
-              <h2 className="font-headline text-2xl sm:text-3xl font-semibold text-light-on-primary text-balance">
-                {t.flashTitle}
-              </h2>
-              <p className="font-body text-sm text-light-on-primary-container max-w-prose leading-relaxed">
-                {t.flashSub}
-              </p>
+      <Newsletter />
+    </StoreShell>
+  );
+}
 
-              <div className="flex items-center gap-3 py-1" aria-label="Compte à rebours">
-                <div className="bg-light-primary-container border border-light-on-primary/15 rounded-xl px-4 py-2 text-center min-w-[74px]">
-                  <div className="font-headline text-2xl font-semibold tabular-nums">{cdHours}</div>
-                  <div className="font-label text-[11px] font-semibold text-light-on-primary-container">
-                    Heures
-                  </div>
-                </div>
-                <div className="bg-light-primary-container border border-light-on-primary/15 rounded-xl px-4 py-2 text-center min-w-[74px]">
-                  <div className="font-headline text-2xl font-semibold tabular-nums">{cdMins}</div>
-                  <div className="font-label text-[11px] font-semibold text-light-on-primary-container">
-                    Min
-                  </div>
-                </div>
-                <div className="bg-light-primary-container border border-light-on-primary/15 rounded-xl px-4 py-2 text-center min-w-[74px]">
-                  <div className="font-headline text-2xl font-semibold tabular-nums">{cdSecs}</div>
-                  <div className="font-label text-[11px] font-semibold text-light-on-primary-container">
-                    Sec
-                  </div>
-                </div>
-              </div>
+function SectionHead({
+  title,
+  subtitle,
+  children,
+}: {
+  title: string;
+  subtitle?: string;
+  children?: React.ReactNode;
+}) {
+  return (
+    <div className="mb-8 flex items-end justify-between gap-6">
+      <div>
+        <h2 className="display text-3xl lg:text-4xl">{title}</h2>
+        {subtitle && <p className="mt-2 text-mute">{subtitle}</p>}
+      </div>
+      {children}
+    </div>
+  );
+}
 
-              <div>
-                <Link
-                  href="/shop?filter=flash"
-                  className="inline-flex items-center gap-2 bg-accent text-on-accent px-6 py-3 rounded-xl font-label text-sm font-semibold hover:opacity-90 transition-opacity whitespace-nowrap"
-                >
-                  <span>{t.flashCta}</span>
-                  <ArrowRight className="w-4 h-4" aria-hidden="true" />
-                </Link>
-              </div>
-            </div>
-            <div className="lg:col-span-6 min-h-[280px] lg:min-h-[380px] relative">
-              <Image
-                src={STORE_IMAGES.prodHeadphones}
-                alt="Vente Flash tecommerce"
-                fill
-                sizes="(max-width: 1024px) 100vw, 50vw"
-                className="object-cover"
-              />
-            </div>
-          </div>
-        </section>
+function Perks() {
+  const { t, setInfoModal } = useStore();
+  const items = [
+    { title: t.perkShipping, text: t.perkShippingSub, onClick: () => setInfoModal('shipping') },
+    { title: t.perkCod, text: t.perkCodSub },
+    { title: t.perkReturns, text: t.perkReturnsSub, onClick: () => setInfoModal('returns') },
+    { title: t.perkWhatsapp, text: t.perkWhatsappSub, onClick: () => setInfoModal('whatsapp') },
+  ];
+  return (
+    <section className="border-b border-line">
+      <ul className="wrap grid grid-cols-2 gap-x-6 gap-y-6 py-7 lg:grid-cols-4">
+        {items.map((item) => (
+          <li key={item.title}>
+            {item.onClick ? (
+              <button
+                type="button"
+                onClick={item.onClick}
+                className="text-start font-semibold underline decoration-line decoration-2 underline-offset-4 hover:decoration-ink"
+              >
+                {item.title}
+              </button>
+            ) : (
+              <p className="font-semibold">{item.title}</p>
+            )}
+            <p className="mt-0.5 text-[15px] text-mute">{item.text}</p>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
 
-        {/* New Arrivals */}
-        <section id="new-arrivals" className="max-w-[1280px] w-full mx-auto px-4 lg:px-8 flex flex-col gap-6">
-          <div className="flex items-end justify-between gap-4">
+/** No products: either a new store, or the product API is unreachable. */
+function NoProducts() {
+  const { t, online, setInfoModal } = useStore();
+  return (
+    <section className="wrap pt-20">
+      <div className="bg-stone p-8 lg:p-12">
+        <h2 className="display text-2xl">{online ? t.emptyStoreTitle : t.catalogDownTitle}</h2>
+        <p className="mt-2 mb-6 max-w-[55ch] text-mute">{online ? t.emptyStoreSub : t.catalogDownSub}</p>
+        {online ? (
+          <button type="button" onClick={() => setInfoModal('whatsapp')} className="btn btn-ink">
+            {t.infoWhatsapp}
+          </button>
+        ) : (
+          <button type="button" onClick={() => window.location.reload()} className="btn btn-ink">
+            {t.retry}
+          </button>
+        )}
+      </div>
+    </section>
+  );
+}
+
+function Carousel({
+  title,
+  subtitle,
+  children,
+}: {
+  title: string;
+  subtitle: string;
+  children: React.ReactNode;
+}) {
+  const { lang, t } = useStore();
+  const ref = useRef<HTMLUListElement>(null);
+  const scroll = (direction: 1 | -1) => {
+    const el = ref.current;
+    if (!el) return;
+    el.scrollBy({ left: direction * (lang === 'ar' ? -1 : 1) * el.clientWidth, behavior: 'smooth' });
+  };
+  return (
+    <section className="wrap pt-16 lg:pt-24">
+      <SectionHead title={title} subtitle={subtitle}>
+        <div className="hidden shrink-0 gap-2 sm:flex">
+          <button type="button" onClick={() => scroll(-1)} aria-label={t.previous} className="icon-btn border border-line">
+            <ChevronLeft className="flip-rtl size-5" aria-hidden="true" />
+          </button>
+          <button type="button" onClick={() => scroll(1)} aria-label={t.next} className="icon-btn border border-line">
+            <ChevronRight className="flip-rtl size-5" aria-hidden="true" />
+          </button>
+        </div>
+      </SectionHead>
+      <ul ref={ref} className="no-scrollbar flex snap-x snap-mandatory gap-4 overflow-x-auto md:gap-6">
+        {children}
+      </ul>
+    </section>
+  );
+}
+
+/** Seconds until today's dispatch cutoff in Tunis (UTC+1 all year), or null after it. */
+function secondsToCutoff(): number | null {
+  const now = new Date();
+  const seconds =
+    ((now.getUTCHours() + 1) % 24) * 3600 + now.getUTCMinutes() * 60 + now.getUTCSeconds();
+  const left = DISPATCH_CUTOFF_HOUR * 3600 - seconds;
+  return left > 0 ? left : null;
+}
+
+function DispatchNotice() {
+  const { t } = useStore();
+  const [left, setLeft] = useState<number | null>(null);
+  useEffect(() => {
+    const tick = () => setLeft(secondsToCutoff());
+    tick();
+    const id = setInterval(tick, 1000);
+    return () => clearInterval(id);
+  }, []);
+
+  if (left === null) return <p>{t.dispatchNext}</p>;
+  const pad = (n: number) => String(n).padStart(2, '0');
+  const time = `${pad(Math.floor(left / 3600))}:${pad(Math.floor((left % 3600) / 60))}:${pad(left % 60)}`;
+  const [before, after] = t.dispatchToday.split('{time}');
+  return (
+    <p>
+      {before}
+      <strong dir="ltr" className="tabular-nums">{time}</strong>
+      {after}
+    </p>
+  );
+}
+
+/** The flash-sale product with the largest saving. */
+function Deal() {
+  const { lang, t, money, products } = useStore();
+  const deal = products
+    .filter((p) => p.isFlashSale && p.originalPrice)
+    .sort((a, b) => b.originalPrice! - b.price - (a.originalPrice! - a.price))[0];
+  if (!deal) return null;
+
+  return (
+    <section className="mt-20 grid bg-ink text-white lg:mt-28 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
+      <div className="relative aspect-[5/4] overflow-hidden lg:aspect-auto lg:min-h-[600px]">
+        {deal.image && (
+          <Image
+            src={deal.image}
+            alt=""
+            fill
+            sizes="(max-width: 1024px) 100vw, 55vw"
+            className="object-cover"
+          />
+        )}
+      </div>
+      <div className="flex flex-col justify-center gap-6 px-[clamp(1rem,3.5vw,3rem)] py-12 lg:px-16">
+        <h2 className="display text-3xl lg:text-5xl">{lang === 'ar' ? deal.nameAr : deal.name}</h2>
+        <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1 tabular-nums">
+          <span className="display text-4xl text-accent lg:text-6xl">{money(deal.price)}</span>
+          <s className="text-xl text-white/70">{money(deal.originalPrice!)}</s>
+        </div>
+        <p className="font-semibold">
+          {fmt(t.dealSave, { amount: money(deal.originalPrice! - deal.price) })}
+        </p>
+        <div className="text-white/85">
+          <DispatchNotice />
+        </div>
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-4">
+          <Link href={`/product/${deal.slug}`} className="btn bg-white text-ink hover:bg-accent focus-visible:outline-white">
+            {t.viewProduct}
+            <ArrowRight className="flip-rtl size-4" aria-hidden="true" />
+          </Link>
+          <Link
+            href="/shop?filter=flash"
+            className="font-semibold underline underline-offset-4 focus-visible:outline-white"
+          >
+            {t.dealAll}
+          </Link>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function Newsletter() {
+  const { t, showToast } = useStore();
+  const [email, setEmail] = useState('');
+  const [state, setState] = useState<'idle' | 'busy' | 'done' | 'error'>('idle');
+
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setState('busy');
+    try {
+      await subscribeNewsletter(email.trim());
+      setState('done');
+    } catch {
+      setState('error');
+    }
+  };
+
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(WELCOME_CODE);
+      showToast(t.copied);
+    } catch {
+      // Clipboard blocked: the code stays visible and selectable.
+    }
+  };
+
+  return (
+    <section className="mt-20 bg-stone lg:mt-28">
+      <div className="wrap grid items-center gap-8 py-14 lg:grid-cols-2 lg:gap-16 lg:py-20">
+        <div>
+          <h2 className="display text-3xl lg:text-4xl">{t.newsletterTitle}</h2>
+          <p className="mt-3 max-w-[50ch] text-mute">{t.newsletterSub}</p>
+        </div>
+        <div aria-live="polite">
+          {state === 'done' ? (
             <div>
-              <h2 className="font-headline text-2xl sm:text-3xl font-semibold text-light-on-surface">
-                {t.newArrivals}
-              </h2>
-              <p className="font-body text-sm text-light-on-surface-variant mt-1">
-                {t.newArrivalsSub}
-              </p>
+              <p className="font-semibold">{t.subscribedTitle}</p>
+              <div className="my-2 flex flex-wrap items-center gap-4">
+                <span dir="ltr" className="display text-2xl select-all sm:text-3xl">{WELCOME_CODE}</span>
+                <button type="button" onClick={copy} className="btn btn-line">{t.copyCode}</button>
+              </div>
+              <p className="text-mute">{t.subscribedSub}</p>
             </div>
-            <Link
-              href="/shop?filter=new"
-              className="font-label text-sm font-semibold text-light-on-surface hover:underline inline-flex items-center gap-1 whitespace-nowrap shrink-0"
-            >
-              <span>{t.seeAll}</span>
-              <ArrowRight className="w-4 h-4" aria-hidden="true" />
-            </Link>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 items-stretch">
-            {newArrivals.map((product) => (
-              <ProductCard key={product.id} product={product} showWishlist={false} />
-            ))}
-          </div>
-        </section>
-
-        {/* Newsletter & Instagram */}
-        <section className="max-w-[1280px] w-full mx-auto px-4 lg:px-8 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
-          <div className="lg:col-span-6 bg-light-surface-container-low rounded-3xl p-8 flex flex-col gap-4">
-            <h2 className="font-headline text-2xl font-semibold text-light-on-surface">
-              {t.newsletterTitle}
-            </h2>
-            <p className="font-body text-sm text-light-on-surface-variant">{t.newsletterSub}</p>
-            <form onSubmit={handleNewsletter} className="flex flex-col sm:flex-row gap-2.5">
+          ) : (
+            <form onSubmit={submit} className="flex flex-col gap-3 sm:flex-row">
               <input
                 type="email"
                 required
+                dir="ltr"
+                autoComplete="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="votre@email.tn"
-                className="flex-1 rounded-xl bg-light-surface-container-lowest border border-light-outline-variant px-4 py-3 font-body text-sm text-light-on-surface focus:border-light-primary focus:ring-1 focus:ring-light-primary focus:outline-none"
+                aria-label={t.emailLabel}
+                placeholder="vous@exemple.tn"
+                className="field sm:flex-1"
               />
-              <button
-                type="submit"
-                className="bg-light-primary text-light-on-primary px-6 py-3 rounded-xl font-label text-sm font-semibold hover:bg-light-primary-container transition-colors cursor-pointer whitespace-nowrap"
-              >
-                {subscribed ? t.subscribed : t.subscribe}
+              <button type="submit" disabled={state === 'busy'} className="btn btn-ink">
+                {t.subscribe}
               </button>
             </form>
-          </div>
-
-          <div className="lg:col-span-6 flex flex-col gap-4">
-            <div className="flex items-center justify-between">
-              <span className="font-title text-base font-semibold text-light-on-surface">
-                @tecommerce.tn
-              </span>
-              <button
-                type="button"
-                onClick={() => setInfoModal('instagram')}
-                className="font-label text-xs font-semibold text-light-on-surface-variant hover:text-light-on-surface cursor-pointer"
-              >
-                Suivre sur Instagram
-              </button>
-            </div>
-            <div className="grid grid-cols-4 gap-2.5">
-              {categories.map((cat) => (
-                <Link
-                  key={cat.key}
-                  href={`/shop?category=${cat.key}`}
-                  className="group relative aspect-square w-full overflow-hidden rounded-xl bg-light-surface-container-low"
-                >
-                  <Image
-                    src={cat.image}
-                    alt={`tecommerce Instagram ${cat.name}`}
-                    fill
-                    sizes="(max-width: 1024px) 25vw, 15vw"
-                    className="object-cover transition-transform duration-300 group-hover:scale-105"
-                  />
-                </Link>
-              ))}
-            </div>
-          </div>
-        </section>
+          )}
+          {state === 'error' && <p className="mt-3 text-light-error">{t.newsletterError}</p>}
+        </div>
       </div>
-    </StoreShell>
+    </section>
   );
 }

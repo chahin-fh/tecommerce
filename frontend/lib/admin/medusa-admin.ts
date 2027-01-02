@@ -1,4 +1,5 @@
 import { MEDUSA_BACKEND_URL } from '@/lib/medusa';
+import { getTotalStock } from './labels';
 
 /**
  * Server-side client for the Medusa Admin API.
@@ -6,7 +7,7 @@ import { MEDUSA_BACKEND_URL } from '@/lib/medusa';
  */
 
 const PRODUCT_FIELDS =
-  'id,title,subtitle,handle,status,thumbnail,created_at,metadata,variants.id,variants.title,variants.sku,variants.prices.id,variants.prices.amount,variants.prices.currency_code';
+  'id,title,subtitle,handle,status,thumbnail,created_at,metadata,variants.id,variants.title,variants.sku,variants.manage_inventory,variants.inventory_items.inventory.location_levels.stocked_quantity,variants.inventory_items.inventory.location_levels.reserved_quantity,variants.prices.id,variants.prices.amount,variants.prices.currency_code';
 
 const ORDER_FIELDS =
   'id,display_id,status,payment_status,fulfillment_status,total,subtotal,discount_total,shipping_total,tax_total,currency_code,email,created_at,metadata,*items,*shipping_address,*billing_address';
@@ -22,6 +23,12 @@ export interface AdminVariant {
   id: string;
   title: string;
   sku: string | null;
+  manage_inventory?: boolean;
+  inventory_items?: {
+    inventory?: {
+      location_levels?: { stocked_quantity?: number; reserved_quantity?: number }[];
+    };
+  }[];
   prices?: AdminVariantPrice[];
 }
 
@@ -184,14 +191,14 @@ async function adminFetch<T>(
 
 export async function listAdminProducts(): Promise<AdminProduct[]> {
   const { products } = await adminFetch<{ products: AdminProduct[] }>(
-    `/products?limit=200&fields=${PRODUCT_FIELDS}`
+    `/products?limit=200&fields=${encodeURIComponent(PRODUCT_FIELDS)}`
   );
   return products ?? [];
 }
 
 export async function getAdminProduct(id: string): Promise<AdminProduct> {
   const { product } = await adminFetch<{ product: AdminProduct }>(
-    `/products/${encodeURIComponent(id)}?fields=${PRODUCT_FIELDS}`
+    `/products/${encodeURIComponent(id)}?fields=${encodeURIComponent(PRODUCT_FIELDS)}`
   );
   return product;
 }
@@ -203,7 +210,6 @@ export async function updateAdminProduct(
   const current = await getAdminProduct(id);
   const metadata: Record<string, unknown> = { ...(current.metadata ?? {}) };
 
-  if (input.stockCount !== undefined) metadata.stock_count = input.stockCount;
   if (input.originalPrice !== undefined) metadata.original_price = input.originalPrice;
   if (input.isNew !== undefined) metadata.is_new = input.isNew;
   if (input.isBestSeller !== undefined) metadata.best_seller = input.isBestSeller;
@@ -238,7 +244,50 @@ export async function updateAdminProduct(
     }
   }
 
+  if (input.stockCount !== undefined) {
+    await setVariantStock(id, input.stockCount);
+  }
+
   return getAdminProduct(id);
+}
+
+/** Sets the real Medusa stock of every variant, which is what checkout enforces. */
+async function setVariantStock(productId: string, quantity: number): Promise<void> {
+  const fields = encodeURIComponent('id,+variants.inventory_items.inventory_item_id');
+  const { product } = await adminFetch<{
+    product: { variants?: { inventory_items?: { inventory_item_id: string }[] }[] };
+  }>(`/products/${encodeURIComponent(productId)}?fields=${fields}`);
+
+  const itemIds = new Set(
+    (product.variants ?? []).flatMap((variant) =>
+      (variant.inventory_items ?? []).map((item) => item.inventory_item_id)
+    )
+  );
+
+  for (const itemId of itemIds) {
+    const base = `/inventory-items/${encodeURIComponent(itemId)}/location-levels`;
+    const { inventory_levels } = await adminFetch<{
+      inventory_levels: { location_id: string; reserved_quantity?: number }[];
+    }>(base);
+    const level = inventory_levels?.[0];
+    if (!level) {
+      // A product created in Medusa Admin has no stock line until one is added.
+      const { stock_locations } = await adminFetch<{ stock_locations: { id: string }[] }>(
+        '/stock-locations?limit=1'
+      );
+      if (!stock_locations?.[0]) throw new Error('Aucun entrepôt dans Medusa.');
+      await adminFetch(base, {
+        method: 'POST',
+        body: JSON.stringify({ location_id: stock_locations[0].id, stocked_quantity: quantity }),
+      });
+      continue;
+    }
+    // Units reserved by open orders are still on the shelf.
+    await adminFetch(`${base}/${encodeURIComponent(level.location_id)}`, {
+      method: 'POST',
+      body: JSON.stringify({ stocked_quantity: quantity + (level.reserved_quantity ?? 0) }),
+    });
+  }
 }
 
 export async function listAdminOrders(): Promise<AdminOrder[]> {
@@ -290,8 +339,8 @@ export async function getAdminOverview(): Promise<AdminOverview> {
       order.fulfillment_status !== 'partially_fulfilled'
   ).length;
   const lowStock = products.filter((product) => {
-    const stock = Number(product.metadata?.stock_count ?? 0);
-    return Number.isFinite(stock) && stock <= 5;
+    const stock = getTotalStock(product);
+    return stock !== null && stock <= 5;
   });
   const publishedCount = products.filter(
     (product) => product.status === 'published'

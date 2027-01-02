@@ -9,18 +9,17 @@ You asked for "mudosa.js". That package does not exist. The real framework is
 ## What it contains
 
 - Store, region **Tunisie** (TND), tax region, warehouse in Tunis.
-- Shipping options: **Livraison standard** 7 TND, **Livraison express** 12 TND.
-- 12 products from the storefront catalog, with size and color variants,
-  prices in TND, stock levels, French/Arabic titles and product metadata.
-- Promotion codes: `TECOMMERCE10`, `TECOMMERCE20`, `KAZAR10`, `KAZAR20`,
-  `TUNIS24` (15 TND off).
+- Shipping options: **Livraison standard** 7 TND (free from 150 TND),
+  **Livraison express** 12 TND (Greater Tunis in the storefront).
+- The 4 storefront categories and the promo code `TECOMMERCE10`.
+- No products: add yours in the admin (see `../DEPLOY.md`).
 - Publishable API key for the storefront.
 - Admin dashboard and REST APIs: Store API (`/store/*`), Admin API (`/admin/*`).
 
 ## Requirements
 
 - Node.js 20 or later.
-- PostgreSQL 18 on port **5432** with user `postgres` and password `wowlol`.
+- PostgreSQL 18 on port **5432** with user `postgres` and the password set in `.env`.
   The database name is `medusa`:
 
 ```sql
@@ -33,11 +32,15 @@ CREATE DATABASE medusa;
 cd backend
 npm install
 npx medusa db:migrate     # create the tables
-npm run seed              # store, region, products, stock, promo codes
+npm run setup             # store, region, delivery, categories, promo code, key
 npm run dev               # http://localhost:9000
+
+# Production build + start (admin UI is served from .medusa/server):
+npm run build
+npm start                 # http://localhost:9000
 ```
 
-The seed logs the publishable key **token** (`pk_...`). Put that token in
+The setup prints the publishable key **token** (`pk_...`). Put that token in
 `frontend/.env.local` as `NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY`:
 
 ```bash
@@ -46,12 +49,20 @@ npm install
 npm run dev               # http://localhost:3000
 ```
 
-The seed script is not fully repeatable: run it on an empty database.
-To add only the promo codes again, run:
+The setup only adds what is missing, so it is safe to run again.
+
+To remove the products of the old demo seed from a development database:
 
 ```bash
-npx medusa exec ./src/scripts/seed-promotions.ts
+npm run clean:demo
 ```
+
+## Custom store routes
+
+| Route | Body | Purpose |
+| --- | --- | --- |
+| `POST /store/order-tracking` | `order_number`, `phone` | Live order status for guests |
+| `POST /store/newsletter` | `email` | Saves a subscriber as a customer with `metadata.newsletter` |
 
 ## Admin
 
@@ -95,9 +106,8 @@ Product images are served from `backend/static/` at
 
 | Path | Purpose |
 | --- | --- |
-| `src/scripts/catalog.ts` | Seed catalog for the database |
-| `src/scripts/seed.ts` | Seeds store, region, products, stock, promotions |
-| `src/scripts/seed-promotions.ts` | Adds promo codes only |
+| `src/scripts/setup-store.ts` | Prepares an empty store, no products |
+| `src/scripts/clean-demo.ts` | Removes the old demo products |
 | `medusa-config.ts` | Database and CORS configuration |
 | `static/` | Product images |
 
@@ -111,5 +121,4 @@ products to the storefront shape. There is no local product fallback.
 
 - Payments: only the default system payment provider. Add a real provider
   (for example Konnect for Tunisia) before you take real orders.
-- The local event bus is used. Add Redis and a production event bus before
-  you deploy.
+- Redis is used in production only. Development keeps events in memory.

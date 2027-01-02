@@ -3,133 +3,160 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { Heart, ShoppingBag, Check } from 'lucide-react';
-import { type Product, findVariantId, formatTnd } from '@/lib/products';
+import { Heart, Loader2, Plus, X } from 'lucide-react';
+import { type Product, findVariant, isAvailable, isSoldOut } from '@/lib/products';
+import { fmt } from '@/lib/i18n';
 import { useStore } from './StoreProvider';
 
 interface ProductCardProps {
   product: Product;
-  showWishlist?: boolean;
+  sizes?: string;
 }
 
-export function ProductCard({ product, showWishlist = true }: ProductCardProps) {
-  const { lang, t, addToCart, toggleWishlist, isInWishlist } = useStore();
-  const [justAdded, setJustAdded] = useState(false);
+export function ProductCard({
+  product,
+  sizes = '(max-width: 768px) 50vw, 25vw',
+}: ProductCardProps) {
+  const { lang, t, money, addToCart, setCartOpen, toggleWishlist, isInWishlist } = useStore();
+  const [picking, setPicking] = useState(false);
+  const [busy, setBusy] = useState(false);
 
+  const name = lang === 'ar' ? product.nameAr : product.name;
   const wishlisted = isInWishlist(product.id);
+  const soldOut = isSoldOut(product);
+  // Quick add uses the first color that still has stock.
+  const color =
+    product.colors.find((c) => product.sizes.some((s) => isAvailable(findVariant(product, s, c.name))))
+      ?.name ?? product.colors[0]?.name ?? '';
 
-  const handleAdd = (e: React.MouseEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-    const size = product.defaultSize;
-    const color = product.colors[0]?.name ?? '';
-    addToCart({
+  const add = async (size: string) => {
+    setBusy(true);
+    const ok = await addToCart({
       productId: product.id,
-      variantId: findVariantId(product, size, color),
       slug: product.slug,
       name: product.name,
       price: product.price,
       size,
       color,
     });
-    setJustAdded(true);
-    setTimeout(() => setJustAdded(false), 1200);
+    setBusy(false);
+    setPicking(false);
+    if (ok) setCartOpen(true);
   };
-
-  const handleWishlist = (e: React.MouseEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-    toggleWishlist(product.id);
-  };
-
-  const badgeClass =
-    product.badge?.variant === 'discount'
-      ? 'bg-accent text-on-accent'
-      : product.badge?.variant === 'warning'
-      ? 'bg-light-secondary-container text-light-on-secondary-container'
-      : 'bg-light-surface-container-lowest/95 text-light-on-surface border border-light-outline-variant';
 
   return (
-    <article className="group bg-light-surface-container-lowest border border-light-outline-variant rounded-2xl p-4 flex flex-col gap-4 transition-shadow duration-300 hover:shadow-md h-full">
-      <div className="relative aspect-square rounded-xl bg-light-surface-container-low overflow-hidden">
-        <Link href={`/product/${product.slug}`} className="relative block w-full h-full">
-          {product.image ? (
+    <article className="group flex h-full flex-col">
+      <div className="relative aspect-[4/5] overflow-hidden bg-stone">
+        <Link href={`/product/${product.slug}`} tabIndex={-1} aria-hidden="true" className="block h-full">
+          {product.image && (
             <Image
               src={product.image}
-              alt={lang === 'ar' ? product.nameAr : product.name}
+              alt=""
               fill
-              sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
-              className="object-cover transition-transform duration-300 group-hover:scale-105"
+              sizes={sizes}
+              className={`object-cover transition-transform duration-500 group-hover:scale-[1.04] ${
+                soldOut ? 'opacity-50' : ''
+              }`}
             />
-          ) : (
-            <span className="absolute inset-0 flex items-center justify-center font-label text-xs text-light-on-surface-variant">
-              {lang === 'ar' ? product.nameAr : product.name}
-            </span>
           )}
         </Link>
 
-        {product.badge && (
+        {(soldOut || product.badge) && (
           <span
-            role="status"
-            className={`absolute top-3 left-3 inline-flex items-center px-2.5 py-1 rounded-md font-label text-[11px] font-semibold pointer-events-none ${badgeClass}`}
-          >
-            {lang === 'ar' ? product.badge.textAr : product.badge.text}
-          </span>
-        )}
-
-        {showWishlist && (
-          <button
-            type="button"
-            onClick={handleWishlist}
-            aria-label={wishlisted ? 'Retirer des favoris' : 'Ajouter aux favoris'}
-            className={`absolute top-3 right-3 w-9 h-9 rounded-full flex items-center justify-center transition-colors cursor-pointer ${
-              wishlisted
+            className={`pointer-events-none absolute start-3 top-3 rounded-full px-2.5 py-1 text-[13px] font-semibold ${
+              !soldOut && product.badge?.variant === 'discount'
                 ? 'bg-accent text-on-accent'
-                : 'bg-light-surface-container-lowest/90 text-light-on-surface hover:bg-light-surface-container-lowest'
+                : 'bg-white text-ink'
             }`}
+            dir="auto"
           >
-            <Heart className={`w-4 h-4 ${wishlisted ? 'fill-current' : ''}`} aria-hidden="true" />
-          </button>
-        )}
-      </div>
-
-      <div className="flex flex-col gap-1">
-        <span className="font-body text-xs text-light-on-surface-variant">
-          {lang === 'ar' ? product.categoryLabelAr : product.categoryLabel}
-        </span>
-        <Link
-          href={`/product/${product.slug}`}
-          className="font-title text-base font-semibold text-light-on-surface hover:underline line-clamp-1"
-        >
-          {lang === 'ar' ? product.nameAr : product.name}
-        </Link>
-      </div>
-
-      <div className="flex items-baseline gap-2">
-        <span className="font-title text-base font-semibold text-light-on-surface tabular-nums">
-          {formatTnd(product.price)}
-        </span>
-        {product.originalPrice && (
-          <span className="font-body text-xs text-light-on-surface-variant line-through tabular-nums">
-            {formatTnd(product.originalPrice)}
+            {soldOut ? t.soldOut : lang === 'ar' ? product.badge!.textAr : product.badge!.text}
           </span>
         )}
-      </div>
 
-      <footer className="mt-auto">
         <button
           type="button"
-          onClick={handleAdd}
-          className="w-full inline-flex items-center justify-center gap-2 bg-light-primary text-light-on-primary px-4 py-2.5 rounded-xl font-label text-sm font-semibold transition-all duration-150 hover:bg-light-primary-container active:scale-[0.98] cursor-pointer whitespace-nowrap"
+          onClick={() => toggleWishlist(product.id)}
+          aria-label={`${wishlisted ? t.removeWish : t.addWish} : ${name}`}
+          aria-pressed={wishlisted}
+          className="absolute end-1.5 top-1.5 flex size-11 items-center justify-center rounded-full"
         >
-          {justAdded ? (
-            <Check className="w-4 h-4 text-accent shrink-0" aria-hidden="true" />
-          ) : (
-            <ShoppingBag className="w-4 h-4 shrink-0" aria-hidden="true" />
-          )}
-          <span>{justAdded ? t.added : t.addToCart}</span>
+          <Heart
+            className={`size-5 ${wishlisted ? 'fill-accent text-accent' : 'fill-white/70 text-ink'}`}
+            aria-hidden="true"
+          />
         </button>
-      </footer>
+
+        {!soldOut && !picking && (
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => (product.sizes.length > 1 ? setPicking(true) : add(product.sizes[0]))}
+            aria-label={fmt(t.quickAdd, { name })}
+            className="absolute bottom-3 end-3 flex size-11 items-center justify-center rounded-full bg-white text-ink transition-colors hover:bg-ink hover:text-white"
+          >
+            {busy ? (
+              <Loader2 className="size-5 animate-spin" aria-hidden="true" />
+            ) : (
+              <Plus className="size-5" aria-hidden="true" />
+            )}
+          </button>
+        )}
+
+        {picking && (
+          <div className="absolute inset-x-0 bottom-0 bg-white p-3">
+            <div className="mb-1 flex items-center justify-between">
+              <span className="text-sm font-medium">{t.chooseSize}</span>
+              <button
+                type="button"
+                onClick={() => setPicking(false)}
+                aria-label={t.close}
+                className="-m-1 flex size-9 items-center justify-center"
+              >
+                <X className="size-4" aria-hidden="true" />
+              </button>
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              {product.sizes.map((size) => (
+                <button
+                  key={size}
+                  type="button"
+                  disabled={busy || !isAvailable(findVariant(product, size, color))}
+                  onClick={() => add(size)}
+                  className="min-h-10 min-w-10 flex-1 rounded-md border border-line px-1.5 text-sm font-semibold whitespace-nowrap hover:border-ink hover:bg-ink hover:text-white disabled:pointer-events-none disabled:text-mute disabled:line-through"
+                >
+                  {size}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+
+      <div className="flex flex-1 flex-col gap-1 pt-3">
+        <h3 className="text-[15px] font-semibold leading-snug sm:text-base">
+          <Link href={`/product/${product.slug}`} className="hover:underline">
+            {name}
+          </Link>
+        </h3>
+        <p className="flex flex-wrap items-baseline gap-x-2 text-[15px] tabular-nums">
+          <span className={product.originalPrice ? 'font-semibold text-light-secondary' : 'font-medium'}>
+            {money(product.price)}
+          </span>
+          {product.originalPrice && <s className="text-sm text-mute">{money(product.originalPrice)}</s>}
+        </p>
+        {product.colors.length > 1 && (
+          <div className="mt-1 flex gap-1.5" aria-hidden="true">
+            {product.colors.map((c) => (
+              <span
+                key={c.name}
+                style={{ backgroundColor: c.hex }}
+                className="size-3.5 rounded-full border border-ink/15"
+              />
+            ))}
+          </div>
+        )}
+      </div>
     </article>
   );
 }
